@@ -27,6 +27,28 @@ namespace DeathNoteBR.NoteUser
         private void Awake()
         {
             _state = GetComponent<PlayerNetworkState>();
+            if (spatialAudioSource == null) spatialAudioSource = GetComponent<AudioSource>();
+            if (penScratchClip == null) penScratchClip = CreateRuntimePenScratchClip();
+        }
+
+        private static AudioClip CreateRuntimePenScratchClip()
+        {
+            const int sr = 22050;
+            int len = (int)(sr * 0.55f);
+            float[] data = new float[len];
+            float prev = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float t = (float)i / sr;
+                float stroke = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * t * 6.5f)), 1.5f);
+                float white = UnityEngine.Random.value * 2f - 1f;
+                float scratch = (white - prev) * 0.5f;
+                prev = white;
+                data[i] = Mathf.Clamp(scratch * stroke * 0.65f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("RuntimePenScratch", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         [ServerRpc]

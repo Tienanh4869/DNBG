@@ -1,3 +1,4 @@
+using System.Collections;
 using DeathNoteBR.Core;
 using DeathNoteBR.Player;
 using Unity.Netcode;
@@ -28,20 +29,38 @@ namespace DeathNoteBR.Combat
         private float _clientNextFireTime;
         private float _serverNextFireTime;
         private Vector3 _viewmodelBasePos;
+        private Quaternion _viewmodelBaseRot;
         private float _recoilOffset;
+        private float _recoilPitch;
+        private LineRenderer _tracerLine;
 
         private void Awake()
         {
             _state = GetComponent<PlayerNetworkState>();
-            if (viewmodelTransform != null) _viewmodelBasePos = viewmodelTransform.localPosition;
+            if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (viewmodelTransform == null)
+            {
+                viewmodelTransform = transform.Find("CameraPivot/PlayerCamera/PistolViewmodel");
+            }
+            if (viewmodelTransform != null)
+            {
+                _viewmodelBasePos = viewmodelTransform.localPosition;
+                _viewmodelBaseRot = viewmodelTransform.localRotation;
+            }
+            if (gunshotClip == null)
+            {
+                gunshotClip = CreateRuntimeGunshotClip();
+            }
         }
 
         private void Update()
         {
-            if (viewmodelTransform != null && _recoilOffset > 0.0001f)
+            if (viewmodelTransform != null && (_recoilOffset > 0.0001f || Mathf.Abs(_recoilPitch) > 0.05f))
             {
-                _recoilOffset = Mathf.Lerp(_recoilOffset, 0f, Time.deltaTime * 16f);
-                viewmodelTransform.localPosition = _viewmodelBasePos + new Vector3(0f, _recoilOffset * 0.25f, -_recoilOffset);
+                _recoilOffset = Mathf.Lerp(_recoilOffset, 0f, Time.deltaTime * 14f);
+                _recoilPitch = Mathf.Lerp(_recoilPitch, 0f, Time.deltaTime * 14f);
+                viewmodelTransform.localPosition = _viewmodelBasePos + new Vector3(0f, _recoilOffset * 0.35f, -_recoilOffset);
+                viewmodelTransform.localRotation = _viewmodelBaseRot * Quaternion.Euler(_recoilPitch, 0f, 0f);
             }
 
             if (!IsOwner || !IsSpawned || _state.IsBot.Value) return;
@@ -77,8 +96,10 @@ namespace DeathNoteBR.Combat
             _serverNextFireTime = Time.time + fireCooldown;
 
             Vector3 dir = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
+            Vector3 hitPoint = origin + dir * maxRange;
             if (Physics.Raycast(origin, dir, out RaycastHit hit, maxRange, hitMask, QueryTriggerInteraction.Ignore))
             {
+                hitPoint = hit.point;
                 PlayerNetworkState target = hit.collider.GetComponentInParent<PlayerNetworkState>();
                 if (target != null && target != _state)
                 {
@@ -91,21 +112,65 @@ namespace DeathNoteBR.Combat
                 }
             }
 
-            PlayFireEffectsClientRpc();
+            PlayFireEffectsClientRpc(hitPoint);
             return true;
         }
 
         [ClientRpc]
-        private void PlayFireEffectsClientRpc()
+        private void PlayFireEffectsClientRpc(Vector3 hitPoint)
         {
             if (audioSource != null && gunshotClip != null)
             {
-                audioSource.PlayOneShot(gunshotClip);
+                bool isLocal = IsOwner && IsLocalPlayer && !_state.IsBot.Value;
+                audioSource.spatialBlend = isLocal ? 0f : 1f;
+                audioSource.PlayOneShot(gunshotClip, isLocal ? 0.9f : 0.7f);
             }
-            if (IsOwner && !_state.IsBot.Value)
+            if (IsOwner && IsLocalPlayer && !_state.IsBot.Value)
             {
-                _recoilOffset = 0.07f;
+                _recoilOffset = 0.12f;
+                _recoilPitch = -14f;
             }
+            StartCoroutine(ShowTracerRoutine(hitPoint));
+        }
+
+        private IEnumerator ShowTracerRoutine(Vector3 hitPoint)
+        {
+            if (_tracerLine == null)
+            {
+                var tracerGo = new GameObject("BulletTracer");
+                tracerGo.transform.SetParent(transform, false);
+                _tracerLine = tracerGo.AddComponent<LineRenderer>();
+                _tracerLine.startWidth = 0.025f;
+                _tracerLine.endWidth = 0.01f;
+                _tracerLine.positionCount = 2;
+                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+                _tracerLine.material = new Material(unlit) { color = new Color(1f, 0.9f, 0.4f, 0.9f) };
+            }
+
+            Vector3 start = muzzleOrigin != null ? muzzleOrigin.position : transform.position + Vector3.up * 0.6f;
+            _tracerLine.SetPosition(0, start);
+            _tracerLine.SetPosition(1, hitPoint);
+            _tracerLine.enabled = true;
+            yield return new WaitForSeconds(0.05f);
+            if (_tracerLine != null) _tracerLine.enabled = false;
+        }
+
+        private static AudioClip CreateRuntimeGunshotClip()
+        {
+            const int sr = 22050;
+            int len = (int)(sr * 0.18f);
+            float[] data = new float[len];
+            for (int i = 0; i < len; i++)
+            {
+                float t = (float)i / sr;
+                float env = Mathf.Exp(-t * 28f);
+                float thump = Mathf.Sin(2f * Mathf.PI * 130f * t * Mathf.Exp(-t * 10f)) * Mathf.Exp(-t * 18f);
+                float noise = (Random.value * 2f - 1f) * env;
+                data[i] = Mathf.Clamp(noise * 0.7f + thump * 0.6f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("RuntimeGunshot", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
         }
     }
 }
