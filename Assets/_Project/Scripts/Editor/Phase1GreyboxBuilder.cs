@@ -531,10 +531,13 @@ namespace DeathNoteBR.Editor
             Button hostBtn = CreateButton(lobbyRoot.transform, "HostButton", new Vector2(-280f, -40f), new Vector2(1f, 1f), new Vector2(140f, 50f), "Host");
             Button clientBtn = CreateButton(lobbyRoot.transform, "ClientButton", new Vector2(-130f, -40f), new Vector2(1f, 1f), new Vector2(140f, 50f), "Client");
             Button startBtn = CreateButton(lobbyRoot.transform, "StartMatchButton", new Vector2(-205f, -100f), new Vector2(1f, 1f), new Vector2(290f, 50f), "Start Match (vs Bots)");
+            Button botModeBtn = CreateButton(lobbyRoot.transform, "BotModeButton", new Vector2(-205f, -158f), new Vector2(1f, 1f), new Vector2(290f, 44f), "Bots: Normal (B)");
 
             UnityEventTools.AddPersistentListener(hostBtn.onClick, hud.OnStartHostClicked);
             UnityEventTools.AddPersistentListener(clientBtn.onClick, hud.OnStartClientClicked);
             UnityEventTools.AddPersistentListener(startBtn.onClick, hud.OnStartMatchClicked);
+            UnityEventTools.AddPersistentListener(botModeBtn.onClick, hud.OnCycleBotModeClicked);
+            SetSerializedObjectRef(hud, "botModeButtonText", botModeBtn.GetComponentInChildren<TMP_Text>());
 
             // Green CS:GO-style Crosshair
             var crosshair = new GameObject("Crosshair", typeof(RectTransform));

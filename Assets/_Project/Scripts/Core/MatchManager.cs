@@ -42,6 +42,11 @@ namespace DeathNoteBR.Core
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        public NetworkVariable<BotBehaviorMode> BotMode { get; } = new(
+            BotBehaviorMode.Normal,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         public MatchConfig Config => config;
 
         public event Action<MatchPhase> OnPhaseChanged;
@@ -71,6 +76,7 @@ namespace DeathNoteBR.Core
             {
                 CurrentPhase.Value = MatchPhase.Lobby;
                 Winner.Value = WinTeam.None;
+                BotMode.Value = config != null ? config.botBehavior : BotBehaviorMode.Normal;
             }
         }
 
@@ -120,6 +126,12 @@ namespace DeathNoteBR.Core
                     EndMatchServer(WinTeam.Humans);
                 }
             }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void CycleBotModeServerRpc()
+        {
+            BotMode.Value = (BotBehaviorMode)(((int)BotMode.Value + 1) % 3);
         }
 
         /// <summary>

@@ -103,6 +103,18 @@ namespace DeathNoteBR.AI
                 return;
             }
 
+            BotBehaviorMode botMode = MatchManager.Instance.BotMode.Value;
+            if (botMode == BotBehaviorMode.StandStill)
+            {
+                ApplyGravityOnly();
+                return;
+            }
+            if (botMode == BotBehaviorMode.PatrolOnly)
+            {
+                RoamArena();
+                return;
+            }
+
             if (_killCooldownTimer > 0f) _killCooldownTimer -= Time.deltaTime;
 
             if (_state.ServerRole == PlayerRole.NoteUser)

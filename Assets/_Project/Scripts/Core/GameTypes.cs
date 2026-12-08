@@ -24,6 +24,13 @@ namespace DeathNoteBR.Core
         NoteUsers = 2
     }
 
+    public enum BotBehaviorMode : byte
+    {
+        Normal = 0,
+        StandStill = 1,
+        PatrolOnly = 2
+    }
+
     /// <summary>
     /// Shared gameplay balance constants and configuration for Phase 1 MVP.
     /// </summary>
@@ -34,6 +41,7 @@ namespace DeathNoteBR.Core
         [Min(1)] public int minPlayersToStart = 1;
         [Min(2)] public int targetMatchPlayers = 10;
         public bool fillEmptySlotsWithBots = true;
+        public BotBehaviorMode botBehavior = BotBehaviorMode.Normal;
         [Min(1)] public int noteUserCount = 5;
         public float roleRevealSeconds = 3f;
         public float matchDurationSeconds = 300f;

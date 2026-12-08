@@ -24,6 +24,7 @@ namespace DeathNoteBR.UI
         [SerializeField] private TMP_Text matchBannerText;
         [SerializeField] private TMP_Text aliveCountsText;
         [SerializeField] private TMP_Text killFeedText;
+        [SerializeField] private TMP_Text botModeButtonText;
 
         [Header("Role Action Roots")]
         [SerializeField] private GameObject humanControlsRoot;
@@ -142,6 +143,10 @@ namespace DeathNoteBR.UI
                 notebookUI?.ToggleNotebook();
                 notebookOpen = notebookUI != null && notebookUI.IsOpen;
             }
+            if (kb != null && kb.bKey.wasPressedThisFrame && !notebookOpen)
+            {
+                OnCycleBotModeClicked();
+            }
 
             if (!isPlaying || notebookOpen)
             {
@@ -215,7 +220,14 @@ namespace DeathNoteBR.UI
 
             if (aliveCountsText != null)
             {
-                aliveCountsText.text = $"Humans: {MatchManager.Instance.AliveHumansCount.Value}  |  Note Users: {MatchManager.Instance.AliveNoteUsersCount.Value}";
+                string botLabel = MatchManager.Instance.BotMode.Value switch
+                {
+                    BotBehaviorMode.StandStill => "Stand Still",
+                    BotBehaviorMode.PatrolOnly => "Patrol Only",
+                    _ => "Normal"
+                };
+                aliveCountsText.text = $"Humans: {MatchManager.Instance.AliveHumansCount.Value}  |  Note Users: {MatchManager.Instance.AliveNoteUsersCount.Value}  |  Bots: {botLabel} [B]";
+                if (botModeButtonText != null) botModeButtonText.text = $"Bots: {botLabel} (B)";
             }
 
             MatchPhase phase = MatchManager.Instance.CurrentPhase.Value;
@@ -277,5 +289,12 @@ namespace DeathNoteBR.UI
 
         public void OnNotebookButtonClicked() => notebookUI?.ToggleNotebook();
         public void OnCrouchButtonClicked() => MobileTouchInput.Instance?.ToggleCrouch();
+        public void OnCycleBotModeClicked()
+        {
+            if (MatchManager.Instance != null && MatchManager.Instance.IsSpawned)
+            {
+                MatchManager.Instance.CycleBotModeServerRpc();
+            }
+        }
     }
 }
