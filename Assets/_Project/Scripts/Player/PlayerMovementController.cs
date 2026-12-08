@@ -48,7 +48,7 @@ namespace DeathNoteBR.Player
 
         private void UpdateCameraState(bool isBot)
         {
-            bool isLocalHuman = IsOwner && !isBot;
+            bool isLocalHuman = IsOwner && IsLocalPlayer && !isBot;
             if (cameraPivot != null)
             {
                 Camera cam = cameraPivot.GetComponentInChildren<Camera>(true);
@@ -56,10 +56,10 @@ namespace DeathNoteBR.Player
                 {
                     if (isLocalHuman)
                     {
-                        // Disable any leftover scene Lobby/MainCamera so only our local FPS camera is active
+                        // Disable only the static scene Lobby/MainCamera, never another player's camera
                         foreach (Camera existing in FindObjectsByType<Camera>(FindObjectsSortMode.None))
                         {
-                            if (existing != cam && existing.CompareTag("MainCamera"))
+                            if (existing != cam && existing.CompareTag("MainCamera") && existing.GetComponentInParent<PlayerNetworkState>() == null)
                             {
                                 existing.gameObject.SetActive(false);
                             }

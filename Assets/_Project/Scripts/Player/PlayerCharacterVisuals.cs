@@ -82,7 +82,7 @@ namespace DeathNoteBR.Player
 
         private void UpdateRigVisibility()
         {
-            bool isLocalFP = IsOwner && !_state.IsBot.Value;
+            bool isLocalFP = IsOwner && IsLocalPlayer && !_state.IsBot.Value;
             if (characterRigRoot != null)
             {
                 characterRigRoot.SetActive(!isLocalFP && _state.IsAlive.Value);
