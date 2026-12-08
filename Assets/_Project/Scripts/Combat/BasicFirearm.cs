@@ -25,6 +25,12 @@ namespace DeathNoteBR.Combat
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip gunshotClip;
 
+        [Header("Scope / ADS")]
+        [SerializeField] private float hipFov = 60f;
+        [SerializeField] private float scopeFov = 30f;
+        [SerializeField] private float aimSpeed = 12f;
+        [SerializeField] private Vector3 adsViewmodelOffset = new(0f, -0.075f, 0.34f);
+
         private PlayerNetworkState _state;
         private float _clientNextFireTime;
         private float _serverNextFireTime;
@@ -33,6 +39,7 @@ namespace DeathNoteBR.Combat
         private float _recoilOffset;
         private float _recoilPitch;
         private float _hitmarkerTimer;
+        private float _aimBlend;
         private LineRenderer _tracerLine;
         private Material _tracerMat;
         private Material _flashMat;
@@ -62,17 +69,33 @@ namespace DeathNoteBR.Combat
         {
             if (_hitmarkerTimer > 0f) _hitmarkerTimer -= Time.deltaTime;
 
-            if (viewmodelTransform != null && (_recoilOffset > 0.0001f || Mathf.Abs(_recoilPitch) > 0.05f))
+            bool isLocalHuman = IsOwner && IsLocalPlayer && IsSpawned && !_state.IsBot.Value;
+            bool canAim = isLocalHuman && _state.IsAlive.Value && _state.LocalRole == PlayerRole.Human
+                          && !_state.IsWritingInNotebook.Value
+                          && MatchManager.Instance != null && MatchManager.Instance.CurrentPhase.Value == MatchPhase.Playing;
+            bool isAiming = canAim && MobileTouchInput.Instance != null && MobileTouchInput.Instance.AimPressed;
+            _aimBlend = Mathf.Lerp(_aimBlend, isAiming ? 1f : 0f, Time.deltaTime * aimSpeed);
+
+            if (isLocalHuman && Camera.main != null)
+            {
+                Camera.main.fieldOfView = Mathf.Lerp(hipFov, scopeFov, _aimBlend);
+            }
+
+            if (_recoilOffset > 0.0001f || Mathf.Abs(_recoilPitch) > 0.05f)
             {
                 _recoilOffset = Mathf.Lerp(_recoilOffset, 0f, Time.deltaTime * 14f);
                 _recoilPitch = Mathf.Lerp(_recoilPitch, 0f, Time.deltaTime * 14f);
-                viewmodelTransform.localPosition = _viewmodelBasePos + new Vector3(0f, _recoilOffset * 0.35f, -_recoilOffset);
-                viewmodelTransform.localRotation = _viewmodelBaseRot * Quaternion.Euler(_recoilPitch, 0f, 0f);
             }
 
-            if (!IsOwner || !IsSpawned || _state.IsBot.Value) return;
-            if (!_state.IsAlive.Value || _state.LocalRole != PlayerRole.Human) return;
-            if (MatchManager.Instance == null || MatchManager.Instance.CurrentPhase.Value != MatchPhase.Playing) return;
+            if (viewmodelTransform != null)
+            {
+                Vector3 basePos = Vector3.Lerp(_viewmodelBasePos, adsViewmodelOffset, _aimBlend);
+                Quaternion baseRot = Quaternion.Slerp(_viewmodelBaseRot, Quaternion.identity, _aimBlend);
+                viewmodelTransform.localPosition = basePos + new Vector3(0f, _recoilOffset * 0.35f, -_recoilOffset);
+                viewmodelTransform.localRotation = baseRot * Quaternion.Euler(_recoilPitch, 0f, 0f);
+            }
+
+            if (!canAim) return;
 
             if (MobileTouchInput.Instance != null && MobileTouchInput.Instance.FirePressed && Time.time >= _clientNextFireTime)
             {
@@ -219,15 +242,32 @@ namespace DeathNoteBR.Combat
 
         private void OnGUI()
         {
-            if (_hitmarkerTimer <= 0f || !IsOwner || !IsLocalPlayer || _state.IsBot.Value) return;
+            if (!IsOwner || !IsLocalPlayer || _state.IsBot.Value) return;
+
             float cx = Screen.width * 0.5f;
             float cy = Screen.height * 0.5f;
             Color prev = GUI.color;
-            GUI.color = new Color(1f, 0.2f, 0.2f, Mathf.Clamp01(_hitmarkerTimer * 6f));
-            GUI.Box(new Rect(cx - 14f, cy - 14f, 10f, 3f), GUIContent.none);
-            GUI.Box(new Rect(cx + 4f, cy - 14f, 10f, 3f), GUIContent.none);
-            GUI.Box(new Rect(cx - 14f, cy + 11f, 10f, 3f), GUIContent.none);
-            GUI.Box(new Rect(cx + 4f, cy + 11f, 10f, 3f), GUIContent.none);
+
+            // Scope reticle overlay when zoomed in
+            if (_aimBlend > 0.65f)
+            {
+                float alpha = Mathf.InverseLerp(0.65f, 1f, _aimBlend);
+                GUI.color = new Color(0f, 0f, 0f, 0.75f * alpha);
+                GUI.DrawTexture(new Rect(0f, cy - 1f, Screen.width, 2f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - 1f, 0f, 2f, Screen.height), Texture2D.whiteTexture);
+                GUI.color = new Color(0.2f, 1f, 0.35f, alpha);
+                GUI.DrawTexture(new Rect(cx - 3f, cy - 3f, 6f, 6f), Texture2D.whiteTexture);
+            }
+
+            if (_hitmarkerTimer > 0f)
+            {
+                GUI.color = new Color(1f, 0.2f, 0.2f, Mathf.Clamp01(_hitmarkerTimer * 6f));
+                GUI.Box(new Rect(cx - 14f, cy - 14f, 10f, 3f), GUIContent.none);
+                GUI.Box(new Rect(cx + 4f, cy - 14f, 10f, 3f), GUIContent.none);
+                GUI.Box(new Rect(cx - 14f, cy + 11f, 10f, 3f), GUIContent.none);
+                GUI.Box(new Rect(cx + 4f, cy + 11f, 10f, 3f), GUIContent.none);
+            }
+
             GUI.color = prev;
         }
 

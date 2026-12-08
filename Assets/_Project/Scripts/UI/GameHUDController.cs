@@ -289,6 +289,7 @@ namespace DeathNoteBR.UI
 
         public void OnNotebookButtonClicked() => notebookUI?.ToggleNotebook();
         public void OnCrouchButtonClicked() => MobileTouchInput.Instance?.ToggleCrouch();
+        public void OnAimButtonClicked() => MobileTouchInput.Instance?.ToggleAim();
         public void OnCycleBotModeClicked()
         {
             if (MatchManager.Instance != null && MatchManager.Instance.IsSpawned)

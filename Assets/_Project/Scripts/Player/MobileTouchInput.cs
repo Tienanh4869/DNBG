@@ -18,10 +18,12 @@ namespace DeathNoteBR.Player
         public Vector2 LookDelta { get; private set; }
         public bool CrouchToggled { get; private set; }
         public bool FirePressed { get; private set; }
+        public bool AimPressed { get; private set; }
 
         private Vector2 _touchMove;
         private Vector2 _touchLook;
         private bool _touchFire;
+        private bool _touchAim;
 
         private void Awake()
         {
@@ -37,12 +39,14 @@ namespace DeathNoteBR.Player
         public void AddTouchLook(Vector2 delta) => _touchLook += delta;
         public void SetTouchFire(bool isFiring) => _touchFire = isFiring;
         public void ToggleCrouch() => CrouchToggled = !CrouchToggled;
+        public void ToggleAim() => _touchAim = !_touchAim;
 
         private void Update()
         {
             Vector2 move = _touchMove;
             Vector2 look = _touchLook;
             bool fire = _touchFire;
+            bool aim = _touchAim;
 
             if (enableDesktopFallback)
             {
@@ -70,20 +74,21 @@ namespace DeathNoteBR.Player
 
                 if (mouse != null)
                 {
-                    if (Cursor.lockState == CursorLockMode.Locked || mouse.rightButton.isPressed)
+                    if (Cursor.lockState == CursorLockMode.Locked)
                     {
                         look += mouse.delta.ReadValue() * mouseSensitivity;
-                    }
-                    if (mouse.leftButton.isPressed && Cursor.lockState == CursorLockMode.Locked)
-                    {
-                        fire = true;
+                        if (mouse.rightButton.isPressed) aim = true;
+                        if (mouse.leftButton.isPressed) fire = true;
                     }
                 }
             }
 
+            if (aim) look *= 0.55f;
+
             MoveInput = move;
             LookDelta = look;
             FirePressed = fire;
+            AimPressed = aim;
 
             // Consume per-frame touch look delta
             _touchLook = Vector2.zero;

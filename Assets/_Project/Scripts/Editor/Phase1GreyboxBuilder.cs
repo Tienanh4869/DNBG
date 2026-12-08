@@ -557,6 +557,11 @@ namespace DeathNoteBR.Editor
             Button shootBtn = CreateButton(humanRoot.transform, "ShootButton", new Vector2(-130f, 130f), new Vector2(1f, 0f), new Vector2(160f, 160f), "SHOOT");
             shootBtn.GetComponent<Image>().color = new Color(0.85f, 0.22f, 0.22f, 0.78f);
             shootBtn.gameObject.AddComponent<MobileFireButton>();
+
+            Button aimBtn = CreateButton(humanRoot.transform, "AimButton", new Vector2(-130f, 270f), new Vector2(1f, 0f), new Vector2(130f, 80f), "SCOPE");
+            aimBtn.GetComponent<Image>().color = new Color(0.18f, 0.42f, 0.75f, 0.82f);
+            aimBtn.GetComponentInChildren<TMP_Text>().color = Color.white;
+            UnityEventTools.AddPersistentListener(aimBtn.onClick, hud.OnAimButtonClicked);
             humanRoot.SetActive(false);
 
             var noteUserRoot = CreateFullScreenRect(canvasGo.transform, "NoteUserControls");
