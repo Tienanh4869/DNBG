@@ -27,8 +27,8 @@ namespace DeathNoteBR.Combat
 
         [Header("Scope / ADS")]
         [SerializeField] private float hipFov = 60f;
-        [SerializeField] private float scopeFov = 30f;
-        [SerializeField] private float aimSpeed = 12f;
+        [SerializeField] private float scopeFov = 18f;
+        [SerializeField] private float aimSpeed = 14f;
         [SerializeField] private Vector3 adsViewmodelOffset = new(0f, -0.075f, 0.34f);
 
         private PlayerNetworkState _state;
@@ -45,6 +45,8 @@ namespace DeathNoteBR.Combat
         private Material _flashMat;
         private Material _hitPlayerMat;
         private Material _hitWallMat;
+        private Material _bulletHoleMat;
+        private Texture2D _sniperMaskTex;
 
         private void Awake()
         {
@@ -89,6 +91,13 @@ namespace DeathNoteBR.Combat
 
             if (viewmodelTransform != null)
             {
+                // Hide gun viewmodel when zoomed into sniper scope
+                bool shouldShowGun = canAim && _aimBlend < 0.65f;
+                if (viewmodelTransform.gameObject.activeSelf != shouldShowGun && isLocalHuman && _state.IsAlive.Value && _state.LocalRole == PlayerRole.Human && !_state.IsWritingInNotebook.Value)
+                {
+                    viewmodelTransform.gameObject.SetActive(shouldShowGun);
+                }
+
                 Vector3 basePos = Vector3.Lerp(_viewmodelBasePos, adsViewmodelOffset, _aimBlend);
                 Quaternion baseRot = Quaternion.Slerp(_viewmodelBaseRot, Quaternion.identity, _aimBlend);
                 viewmodelTransform.localPosition = basePos + new Vector3(0f, _recoilOffset * 0.35f, -_recoilOffset);
@@ -127,12 +136,14 @@ namespace DeathNoteBR.Combat
 
             Vector3 dir = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
             Vector3 hitPoint = origin + dir * maxRange;
+            Vector3 hitNormal = -dir;
             bool didHitSurface = false;
             bool didHitPlayer = false;
 
             if (Physics.Raycast(origin, dir, out RaycastHit hit, maxRange, hitMask, QueryTriggerInteraction.Ignore))
             {
                 hitPoint = hit.point;
+                hitNormal = hit.normal;
                 didHitSurface = true;
                 PlayerNetworkState target = hit.collider.GetComponentInParent<PlayerNetworkState>();
                 if (target != null && target != _state)
@@ -147,12 +158,12 @@ namespace DeathNoteBR.Combat
                 }
             }
 
-            PlayFireEffectsClientRpc(hitPoint, didHitSurface, didHitPlayer);
+            PlayFireEffectsClientRpc(hitPoint, hitNormal, didHitSurface, didHitPlayer);
             return true;
         }
 
         [ClientRpc]
-        private void PlayFireEffectsClientRpc(Vector3 hitPoint, bool didHitSurface, bool didHitPlayer)
+        private void PlayFireEffectsClientRpc(Vector3 hitPoint, Vector3 hitNormal, bool didHitSurface, bool didHitPlayer)
         {
             bool isLocal = IsOwner && IsLocalPlayer && !_state.IsBot.Value;
             if (audioSource != null && gunshotClip != null)
@@ -166,7 +177,7 @@ namespace DeathNoteBR.Combat
                 _recoilPitch = -14f;
                 if (didHitPlayer) _hitmarkerTimer = 0.18f;
             }
-            StartCoroutine(ShowFireVfxRoutine(hitPoint, isLocal, didHitSurface, didHitPlayer));
+            StartCoroutine(ShowFireVfxRoutine(hitPoint, hitNormal, isLocal, didHitSurface, didHitPlayer));
         }
 
         private Material CreateUnlitColorMat(Color c)
@@ -178,12 +189,13 @@ namespace DeathNoteBR.Combat
             return mat;
         }
 
-        private IEnumerator ShowFireVfxRoutine(Vector3 hitPoint, bool isLocal, bool didHitSurface, bool didHitPlayer)
+        private IEnumerator ShowFireVfxRoutine(Vector3 hitPoint, Vector3 hitNormal, bool isLocal, bool didHitSurface, bool didHitPlayer)
         {
             if (_tracerMat == null) _tracerMat = CreateUnlitColorMat(new Color(1f, 0.92f, 0.35f, 1f));
             if (_flashMat == null) _flashMat = CreateUnlitColorMat(new Color(1f, 0.75f, 0.2f, 1f));
             if (_hitPlayerMat == null) _hitPlayerMat = CreateUnlitColorMat(new Color(1f, 0.15f, 0.15f, 1f));
             if (_hitWallMat == null) _hitWallMat = CreateUnlitColorMat(new Color(1f, 0.65f, 0.15f, 1f));
+            if (_bulletHoleMat == null) _bulletHoleMat = CreateUnlitColorMat(new Color(0.08f, 0.08f, 0.09f, 1f));
 
             if (_tracerLine == null)
             {
@@ -215,7 +227,7 @@ namespace DeathNoteBR.Combat
             flash.transform.localScale = Vector3.one * 0.14f;
             flash.GetComponent<Renderer>().sharedMaterial = _flashMat;
 
-            // Hit impact burst
+            // Hit impact burst + sparks + wall bullet hole
             GameObject impact = null;
             if (didHitSurface)
             {
@@ -223,8 +235,15 @@ namespace DeathNoteBR.Combat
                 impact.name = "BulletImpact";
                 Destroy(impact.GetComponent<Collider>());
                 impact.transform.position = hitPoint;
-                impact.transform.localScale = Vector3.one * (didHitPlayer ? 0.36f : 0.22f);
+                impact.transform.localScale = Vector3.one * (didHitPlayer ? 0.36f : 0.24f);
                 impact.GetComponent<Renderer>().sharedMaterial = didHitPlayer ? _hitPlayerMat : _hitWallMat;
+
+                StartCoroutine(SpawnImpactSparksRoutine(hitPoint, hitNormal, didHitPlayer));
+
+                if (!didHitPlayer)
+                {
+                    StartCoroutine(SpawnBulletHoleRoutine(hitPoint, hitNormal));
+                }
             }
 
             yield return new WaitForSeconds(0.06f);
@@ -240,6 +259,85 @@ namespace DeathNoteBR.Combat
             }
         }
 
+        private IEnumerator SpawnImpactSparksRoutine(Vector3 hitPoint, Vector3 hitNormal, bool didHitPlayer)
+        {
+            const int count = 7;
+            var sparks = new GameObject[count];
+            var velocities = new Vector3[count];
+            Material mat = didHitPlayer ? _hitPlayerMat : _hitWallMat;
+
+            for (int i = 0; i < count; i++)
+            {
+                var s = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                s.name = "ImpactSpark";
+                Destroy(s.GetComponent<Collider>());
+                s.transform.position = hitPoint + hitNormal * 0.04f;
+                s.transform.localScale = Vector3.one * (didHitPlayer ? 0.065f : 0.055f);
+                s.GetComponent<Renderer>().sharedMaterial = mat;
+                sparks[i] = s;
+                velocities[i] = (hitNormal * Random.Range(2.2f, 4.5f)) + Random.insideUnitSphere * 2.8f;
+            }
+
+            float elapsed = 0f;
+            const float duration = 0.32f;
+            while (elapsed < duration)
+            {
+                float dt = Time.deltaTime;
+                elapsed += dt;
+                float scale = Mathf.Lerp(didHitPlayer ? 0.065f : 0.055f, 0.005f, elapsed / duration);
+                for (int i = 0; i < count; i++)
+                {
+                    if (sparks[i] == null) continue;
+                    velocities[i] += Vector3.down * (9.8f * dt);
+                    sparks[i].transform.position += velocities[i] * dt;
+                    sparks[i].transform.Rotate(360f * dt, 240f * dt, 0f);
+                    sparks[i].transform.localScale = Vector3.one * scale;
+                }
+                yield return null;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (sparks[i] != null) Destroy(sparks[i]);
+            }
+        }
+
+        private IEnumerator SpawnBulletHoleRoutine(Vector3 hitPoint, Vector3 hitNormal)
+        {
+            var hole = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            hole.name = "BulletHole";
+            Destroy(hole.GetComponent<Collider>());
+            hole.transform.position = hitPoint + hitNormal * 0.015f;
+            hole.transform.rotation = Quaternion.LookRotation(hitNormal);
+            hole.transform.localScale = new Vector3(0.14f, 0.14f, 0.02f);
+            hole.GetComponent<Renderer>().sharedMaterial = _bulletHoleMat;
+
+            yield return new WaitForSeconds(4f);
+            if (hole != null) Destroy(hole);
+        }
+
+        private Texture2D GetSniperMaskTexture()
+        {
+            if (_sniperMaskTex != null) return _sniperMaskTex;
+            const int size = 256;
+            _sniperMaskTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float center = (size - 1) * 0.5f;
+            float innerR = size * 0.44f;
+            float outerR = size * 0.48f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Mathf.Sqrt((x - center) * (x - center) + (y - center) * (y - center));
+                    float a = Mathf.InverseLerp(innerR, outerR, d);
+                    _sniperMaskTex.SetPixel(x, y, new Color(0f, 0f, 0f, a));
+                }
+            }
+            _sniperMaskTex.Apply();
+            return _sniperMaskTex;
+        }
+
         private void OnGUI()
         {
             if (!IsOwner || !IsLocalPlayer || _state.IsBot.Value) return;
@@ -248,14 +346,45 @@ namespace DeathNoteBR.Combat
             float cy = Screen.height * 0.5f;
             Color prev = GUI.color;
 
-            // Scope reticle overlay when zoomed in
+            // Sniper Scope circular mask + mil-dot crosshairs
             if (_aimBlend > 0.65f)
             {
                 float alpha = Mathf.InverseLerp(0.65f, 1f, _aimBlend);
-                GUI.color = new Color(0f, 0f, 0f, 0.75f * alpha);
-                GUI.DrawTexture(new Rect(0f, cy - 1f, Screen.width, 2f), Texture2D.whiteTexture);
-                GUI.DrawTexture(new Rect(cx - 1f, 0f, 2f, Screen.height), Texture2D.whiteTexture);
-                GUI.color = new Color(0.2f, 1f, 0.35f, alpha);
+                float lensSize = Mathf.Min(Screen.width, Screen.height) * 0.92f;
+                float lensX = cx - lensSize * 0.5f;
+                float lensY = cy - lensSize * 0.5f;
+
+                // Blackout bars outside the square lens texture
+                GUI.color = new Color(0f, 0f, 0f, alpha);
+                if (lensX > 0f)
+                {
+                    GUI.DrawTexture(new Rect(0f, 0f, lensX, Screen.height), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(lensX + lensSize, 0f, Screen.width - (lensX + lensSize), Screen.height), Texture2D.whiteTexture);
+                }
+                if (lensY > 0f)
+                {
+                    GUI.DrawTexture(new Rect(0f, 0f, Screen.width, lensY), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(0f, lensY + lensSize, Screen.width, Screen.height - (lensY + lensSize)), Texture2D.whiteTexture);
+                }
+
+                // Circular scope vignette
+                GUI.DrawTexture(new Rect(lensX, lensY, lensSize, lensSize), GetSniperMaskTexture());
+
+                // Thin black sniper crosshairs + mil-dot ticks
+                GUI.color = new Color(0f, 0f, 0f, 0.9f * alpha);
+                GUI.DrawTexture(new Rect(lensX, cy - 1f, lensSize, 2f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(cx - 1f, lensY, 2f, lensSize), Texture2D.whiteTexture);
+                for (int i = 1; i <= 4; i++)
+                {
+                    float step = i * (lensSize * 0.06f);
+                    GUI.DrawTexture(new Rect(cx + step - 1f, cy - 5f, 2f, 10f), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(cx - step - 1f, cy - 5f, 2f, 10f), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(cx - 5f, cy + step - 1f, 10f, 2f), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(cx - 5f, cy - step - 1f, 10f, 2f), Texture2D.whiteTexture);
+                }
+
+                // Glowing red sniper center dot
+                GUI.color = new Color(1f, 0.15f, 0.15f, alpha);
                 GUI.DrawTexture(new Rect(cx - 3f, cy - 3f, 6f, 6f), Texture2D.whiteTexture);
             }
 

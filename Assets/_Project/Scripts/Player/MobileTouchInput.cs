@@ -83,7 +83,7 @@ namespace DeathNoteBR.Player
                 }
             }
 
-            if (aim) look *= 0.55f;
+            if (aim) look *= 0.38f;
 
             MoveInput = move;
             LookDelta = look;
