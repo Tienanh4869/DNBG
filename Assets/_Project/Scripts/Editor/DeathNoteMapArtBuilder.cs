@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace DeathNoteBR.Editor
 {
@@ -170,6 +171,38 @@ namespace DeathNoteBR.Editor
             BuildPalmTree(arenaRoot.transform, "Palm_NE", new Vector3(18f, 0f, 16f), pal);
             BuildPalmTree(arenaRoot.transform, "Palm_SE", new Vector3(20f, 0f, -16f), pal);
             BuildPalmTree(arenaRoot.transform, "Palm_SW", new Vector3(-20f, 0f, -18f), pal);
+
+            CreatePostProcessVolume(arenaRoot.transform);
+        }
+
+        private static void CreatePostProcessVolume(Transform parent)
+        {
+            const string profilePath = "Assets/_Project/Settings/DeathNotePostProfile.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+
+            if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(0.95f);
+            bloom.intensity.Override(0.35f);
+
+            if (!profile.TryGet(out Tonemapping tone)) tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            if (!profile.TryGet(out ColorAdjustments colorAdj)) colorAdj = profile.Add<ColorAdjustments>(true);
+            colorAdj.contrast.Override(10f);
+            colorAdj.saturation.Override(12f);
+
+            EditorUtility.SetDirty(profile);
+
+            var volGo = new GameObject("GlobalPostVolume");
+            volGo.transform.SetParent(parent, false);
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.sharedProfile = profile;
         }
 
         private static void BuildKiraMarketStall(Transform parent, Vector3 pos, ArenaPalette pal)
@@ -588,6 +621,83 @@ namespace DeathNoteBR.Editor
                 DrawRect(tex, 29, 26, 6, 34, tie);
             }
             return SaveTex(name, tex);
+        }
+
+        // ---------------- Procedural Audio Clips (.wav) ----------------
+
+        public static AudioClip CreateGunshotClip()
+        {
+            const string path = "Assets/_Project/Audio/Gunshot.wav";
+            var existing = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (existing != null) return existing;
+
+            const int sampleRate = 22050;
+            int samples = (int)(sampleRate * 0.18f);
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float env = Mathf.Exp(-t * 28f);
+                float thump = Mathf.Sin(2f * Mathf.PI * 130f * t * Mathf.Exp(-t * 10f)) * Mathf.Exp(-t * 18f);
+                float noise = (Random.value * 2f - 1f) * env;
+                data[i] = Mathf.Clamp(noise * 0.7f + thump * 0.6f, -1f, 1f);
+            }
+            return SaveWavClip(path, data, sampleRate);
+        }
+
+        public static AudioClip CreatePenScratchClip()
+        {
+            const string path = "Assets/_Project/Audio/PenScratch.wav";
+            var existing = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (existing != null) return existing;
+
+            const int sampleRate = 22050;
+            int samples = (int)(sampleRate * 0.55f);
+            float[] data = new float[samples];
+            float prev = 0f;
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float stroke = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * t * 6.5f)), 1.5f);
+                float white = Random.value * 2f - 1f;
+                // High-pass emphasis for paper scratch texture
+                float scratch = (white - prev) * 0.5f;
+                prev = white;
+                data[i] = Mathf.Clamp(scratch * stroke * 0.65f, -1f, 1f);
+            }
+            return SaveWavClip(path, data, sampleRate);
+        }
+
+        private static AudioClip SaveWavClip(string assetPath, float[] samples, int sampleRate)
+        {
+            string dir = Path.GetDirectoryName(assetPath)?.Replace("\\", "/");
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            using (var fs = new FileStream(assetPath, FileMode.Create))
+            using (var bw = new BinaryWriter(fs))
+            {
+                int byteRate = sampleRate * 2;
+                int dataSize = samples.Length * 2;
+                bw.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+                bw.Write(36 + dataSize);
+                bw.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                bw.Write(16);
+                bw.Write((short)1); // PCM
+                bw.Write((short)1); // Mono
+                bw.Write(sampleRate);
+                bw.Write(byteRate);
+                bw.Write((short)2);
+                bw.Write((short)16);
+                bw.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+                bw.Write(dataSize);
+                foreach (float s in samples)
+                {
+                    bw.Write((short)(Mathf.Clamp(s, -1f, 1f) * short.MaxValue));
+                }
+            }
+
+            AssetDatabase.ImportAsset(assetPath);
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
         }
     }
 }

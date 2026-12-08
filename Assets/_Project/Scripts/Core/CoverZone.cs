@@ -11,6 +11,8 @@ namespace DeathNoteBR.Core
     [RequireComponent(typeof(Collider))]
     public class CoverZone : MonoBehaviour
     {
+        private static readonly System.Collections.Generic.Dictionary<ulong, int> CoverCounts = new();
+
         private void Reset()
         {
             GetComponent<Collider>().isTrigger = true;
@@ -22,6 +24,8 @@ namespace DeathNoteBR.Core
             PlayerNetworkState state = other.GetComponentInParent<PlayerNetworkState>();
             if (state != null)
             {
+                CoverCounts.TryGetValue(state.NetworkObjectId, out int count);
+                CoverCounts[state.NetworkObjectId] = count + 1;
                 state.IsHiddenInCover.Value = true;
             }
         }
@@ -32,7 +36,10 @@ namespace DeathNoteBR.Core
             PlayerNetworkState state = other.GetComponentInParent<PlayerNetworkState>();
             if (state != null)
             {
-                state.IsHiddenInCover.Value = false;
+                CoverCounts.TryGetValue(state.NetworkObjectId, out int count);
+                count = Mathf.Max(0, count - 1);
+                CoverCounts[state.NetworkObjectId] = count;
+                state.IsHiddenInCover.Value = count > 0;
             }
         }
     }

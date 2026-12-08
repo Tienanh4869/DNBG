@@ -94,6 +94,10 @@ namespace DeathNoteBR.Networking
                     if (delta.sqrMagnitude > rangeSq)
                         continue;
 
+                    // Require target to be within forward FOV (~125 deg) instead of 360 deg behind back
+                    if (Vector3.Dot(observer.EyePoint.forward, delta.normalized) < 0.45f)
+                        continue;
+
                     if (Physics.Linecast(eyePos, targetPos, out RaycastHit hit, occlusionMask, QueryTriggerInteraction.Ignore))
                     {
                         // Occluded unless the raycast hit the target's own collider

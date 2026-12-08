@@ -126,6 +126,16 @@ namespace DeathNoteBR.UI
                 mobileControlsRoot.SetActive(isPlaying && _localPlayer.IsAlive.Value && !notebookOpen);
             }
 
+            bool showRoleActions = isPlaying && _localPlayer.IsAlive.Value && !notebookOpen;
+            if (humanControlsRoot != null)
+            {
+                humanControlsRoot.SetActive(showRoleActions && _localPlayer.LocalRole == PlayerRole.Human);
+            }
+            if (noteUserControlsRoot != null)
+            {
+                noteUserControlsRoot.SetActive(showRoleActions && _localPlayer.LocalRole == PlayerRole.NoteUser);
+            }
+
             Keyboard kb = Keyboard.current;
             if (isPlaying && _localPlayer.LocalRole == PlayerRole.NoteUser && kb != null && kb.nKey.wasPressedThisFrame)
             {

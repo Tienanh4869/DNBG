@@ -64,6 +64,16 @@ namespace DeathNoteBR.UI
     {
         [SerializeField] private float sensitivity = 0.25f;
 
+        private void Awake()
+        {
+            // Only intercept pointer drags on touch devices so Desktop mouse-lock works anywhere on screen
+            var img = GetComponent<UnityEngine.UI.Image>();
+            if (img != null)
+            {
+                img.raycastTarget = Application.isMobilePlatform || UnityEngine.InputSystem.Touchscreen.current != null;
+            }
+        }
+
         public void OnDrag(PointerEventData eventData)
         {
             MobileTouchInput.Instance?.AddTouchLook(eventData.delta * sensitivity);

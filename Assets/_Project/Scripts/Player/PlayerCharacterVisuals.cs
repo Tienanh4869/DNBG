@@ -13,6 +13,7 @@ namespace DeathNoteBR.Player
     {
         [Header("Rig References")]
         [SerializeField] private GameObject characterRigRoot;
+        [SerializeField] private GameObject pistolViewmodelRoot;
         [SerializeField] private GameObject heldDeathNoteProp;
         [SerializeField] private Transform leftArm;
         [SerializeField] private Transform rightArm;
@@ -52,6 +53,7 @@ namespace DeathNoteBR.Player
             _state.IsBot.OnValueChanged += OnBotChanged;
             _state.IsWritingInNotebook.OnValueChanged += OnWritingChanged;
             _state.IsAlive.OnValueChanged += OnAliveChanged;
+            _state.OnLocalRoleAssigned += OnRoleAssigned;
 
             ApplyStyle(StyleIndex.Value);
             UpdateRigVisibility();
@@ -65,18 +67,31 @@ namespace DeathNoteBR.Player
             _state.IsBot.OnValueChanged -= OnBotChanged;
             _state.IsWritingInNotebook.OnValueChanged -= OnWritingChanged;
             _state.IsAlive.OnValueChanged -= OnAliveChanged;
+            _state.OnLocalRoleAssigned -= OnRoleAssigned;
         }
 
         private void OnStyleChanged(int prev, int next) => ApplyStyle(next);
         private void OnBotChanged(bool prev, bool next) => UpdateRigVisibility();
-        private void OnWritingChanged(bool prev, bool next) => UpdateDeathNoteProp();
+        private void OnWritingChanged(bool prev, bool next)
+        {
+            UpdateDeathNoteProp();
+            UpdateRigVisibility();
+        }
         private void OnAliveChanged(bool prev, bool next) => UpdateRigVisibility();
+        private void OnRoleAssigned(Core.PlayerRole role, string alias) => UpdateRigVisibility();
 
         private void UpdateRigVisibility()
         {
-            if (characterRigRoot == null) return;
             bool isLocalFP = IsOwner && !_state.IsBot.Value;
-            characterRigRoot.SetActive(!isLocalFP && _state.IsAlive.Value);
+            if (characterRigRoot != null)
+            {
+                characterRigRoot.SetActive(!isLocalFP && _state.IsAlive.Value);
+            }
+            if (pistolViewmodelRoot != null)
+            {
+                bool showGun = isLocalFP && _state.IsAlive.Value && _state.LocalRole == Core.PlayerRole.Human && !_state.IsWritingInNotebook.Value;
+                pistolViewmodelRoot.SetActive(showGun);
+            }
         }
 
         private void UpdateDeathNoteProp()
@@ -114,6 +129,21 @@ namespace DeathNoteBR.Player
         private void Update()
         {
             if (characterRigRoot == null || !characterRigRoot.activeSelf) return;
+
+            // Crouch pose lowers the visual rig slightly
+            Vector3 rigPos = characterRigRoot.transform.localPosition;
+            float targetRigY = _state.IsCrouching.Value ? -0.22f : 0f;
+            rigPos.y = Mathf.Lerp(rigPos.y, targetRigY, Time.deltaTime * 12f);
+            characterRigRoot.transform.localPosition = rigPos;
+
+            if (_state.IsWritingInNotebook.Value)
+            {
+                if (leftArm != null) leftArm.localRotation = Quaternion.Lerp(leftArm.localRotation, Quaternion.Euler(-55f, 15f, 0f), Time.deltaTime * 12f);
+                if (rightArm != null) rightArm.localRotation = Quaternion.Euler(-48f, -12f + Mathf.Sin(Time.time * 14f) * 8f, 0f);
+                if (leftLeg != null) leftLeg.localRotation = Quaternion.Lerp(leftLeg.localRotation, Quaternion.identity, Time.deltaTime * 10f);
+                if (rightLeg != null) rightLeg.localRotation = Quaternion.Lerp(rightLeg.localRotation, Quaternion.identity, Time.deltaTime * 10f);
+                return;
+            }
 
             Vector3 delta = transform.position - _lastPos;
             delta.y = 0f;

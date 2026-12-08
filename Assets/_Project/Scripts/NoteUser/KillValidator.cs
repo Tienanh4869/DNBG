@@ -20,6 +20,7 @@ namespace DeathNoteBR.NoteUser
         [SerializeField] private AudioClip penScratchClip;
 
         private PlayerNetworkState _state;
+        private readonly System.Collections.Generic.HashSet<ulong> _pendingVictims = new();
 
         public event Action<bool, string> OnNotebookSubmissionResult;
 
@@ -84,10 +85,17 @@ namespace DeathNoteBR.NoteUser
                 return;
             }
 
+            if (_pendingVictims.Contains(matchedTarget.NetworkObjectId))
+            {
+                SendResultToOwner(false, $"'{normalized}' is already dying!");
+                return;
+            }
+
             float delay = MatchManager.Instance.Config != null
                 ? MatchManager.Instance.Config.notebookHeartbeatDelay
                 : 3f;
 
+            _pendingVictims.Add(matchedTarget.NetworkObjectId);
             matchedTarget.SendHeartbeatWarningServer(delay);
             StartCoroutine(ExecuteDelayedEliminationServer(matchedTarget, delay));
             SendResultToOwner(true, $"'{normalized}' written. Heartbeat stopping...");
@@ -108,7 +116,9 @@ namespace DeathNoteBR.NoteUser
 
         private IEnumerator ExecuteDelayedEliminationServer(PlayerNetworkState target, float delay)
         {
+            ulong targetId = target != null ? target.NetworkObjectId : 0;
             yield return new WaitForSeconds(delay);
+            _pendingVictims.Remove(targetId);
             if (target != null && target.IsAlive.Value)
             {
                 target.EliminateServer("Death Note");

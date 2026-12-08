@@ -52,7 +52,21 @@ namespace DeathNoteBR.Player
             if (cameraPivot != null)
             {
                 Camera cam = cameraPivot.GetComponentInChildren<Camera>(true);
-                if (cam != null) cam.gameObject.SetActive(isLocalHuman);
+                if (cam != null)
+                {
+                    if (isLocalHuman)
+                    {
+                        // Disable any leftover scene Lobby/MainCamera so only our local FPS camera is active
+                        foreach (Camera existing in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                        {
+                            if (existing != cam && existing.CompareTag("MainCamera"))
+                            {
+                                existing.gameObject.SetActive(false);
+                            }
+                        }
+                    }
+                    cam.gameObject.SetActive(isLocalHuman);
+                }
 
                 AudioListener listener = cameraPivot.GetComponentInChildren<AudioListener>(true);
                 if (listener != null) listener.enabled = isLocalHuman;
@@ -101,7 +115,15 @@ namespace DeathNoteBR.Player
             if (!Mathf.Approximately(_controller.height, targetHeight))
             {
                 _controller.height = targetHeight;
-                _controller.center = new Vector3(0f, targetHeight * 0.5f, 0f);
+                // Keep feet aligned at y = -0.9m (standHeight * 0.5f) so crouching never sinks the rig
+                _controller.center = new Vector3(0f, (targetHeight - standHeight) * 0.5f, 0f);
+            }
+
+            if (cameraPivot != null)
+            {
+                Vector3 pivotPos = cameraPivot.localPosition;
+                pivotPos.y = Mathf.Lerp(pivotPos.y, crouch ? 0.25f : 0.65f, Time.deltaTime * 12f);
+                cameraPivot.localPosition = pivotPos;
             }
         }
 

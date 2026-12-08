@@ -226,9 +226,11 @@ namespace DeathNoteBR.Editor
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.05f;
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
             camGo.AddComponent<AudioListener>();
 
-            BuildFirstPersonPistolViewmodel(camGo.transform);
+            GameObject viewmodel = BuildFirstPersonPistolViewmodel(camGo.transform);
             camGo.SetActive(false);
 
             var muzzle = new GameObject("MuzzleOrigin");
@@ -248,20 +250,24 @@ namespace DeathNoteBR.Editor
 
             var validator = root.AddComponent<KillValidator>();
             SetSerializedObjectRef(validator, "spatialAudioSource", audioSource);
+            SetSerializedObjectRef(validator, "penScratchClip", DeathNoteMapArtBuilder.CreatePenScratchClip());
 
             var firearm = root.AddComponent<BasicFirearm>();
             SetSerializedObjectRef(firearm, "muzzleOrigin", muzzle.transform);
             SetSerializedObjectRef(firearm, "audioSource", audioSource);
+            SetSerializedObjectRef(firearm, "gunshotClip", DeathNoteMapArtBuilder.CreateGunshotClip());
+            SetSerializedObjectRef(firearm, "viewmodelTransform", viewmodel.transform);
 
             root.AddComponent<BotPlayerController>();
-            BuildBlockyCharacterRig(root);
+            var visuals = BuildBlockyCharacterRig(root);
+            SetSerializedObjectRef(visuals, "pistolViewmodelRoot", viewmodel);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             return prefab;
         }
 
-        private static void BuildBlockyCharacterRig(GameObject root)
+        private static PlayerCharacterVisuals BuildBlockyCharacterRig(GameObject root)
         {
             DeathNoteMapArtBuilder.CharacterPalette pal = DeathNoteMapArtBuilder.CreateCharacterPalette();
 
@@ -330,6 +336,7 @@ namespace DeathNoteBR.Editor
             });
             SetSerializedObjectArray(visuals, "outfitMaterials", new Object[] { pal.KiraSuit, pal.NearWhite, pal.LInvestigator });
             SetSerializedObjectArray(visuals, "hairMaterials", new Object[] { pal.HairBrown, pal.HairWhite, pal.HairBlack });
+            return visuals;
         }
 
         private static GameObject CreateRigPart(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null)
@@ -345,7 +352,7 @@ namespace DeathNoteBR.Editor
             return part;
         }
 
-        private static void BuildFirstPersonPistolViewmodel(Transform cameraTransform)
+        private static GameObject BuildFirstPersonPistolViewmodel(Transform cameraTransform)
         {
             Material gunMetal = CreateLitMaterial("ViewmodelGunMat", new Color(0.14f, 0.15f, 0.17f));
             Material gunDark = CreateLitMaterial("ViewmodelGunDarkMat", new Color(0.07f, 0.07f, 0.08f));
@@ -364,6 +371,7 @@ namespace DeathNoteBR.Editor
             CreateViewmodelPart(vmRoot.transform, "PistolFrame", new Vector3(0f, -0.008f, 0.07f), new Vector3(0.044f, 0.028f, 0.21f), gunDark);
             CreateViewmodelPart(vmRoot.transform, "RearSight", new Vector3(0f, 0.058f, -0.02f), new Vector3(0.036f, 0.015f, 0.02f), gunDark);
             CreateViewmodelPart(vmRoot.transform, "FrontSight", new Vector3(0f, 0.058f, 0.18f), new Vector3(0.012f, 0.015f, 0.015f), gunDark);
+            return vmRoot;
         }
 
         private static void CreateViewmodelPart(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null)

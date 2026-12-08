@@ -240,7 +240,7 @@ namespace DeathNoteBR.AI
             {
                 PickNewRoamPoint();
             }
-            else if (Physics.SphereCast(_state.EyePoint.position, 0.35f, transform.forward, out _, 1.4f, lineOfSightMask, QueryTriggerInteraction.Ignore))
+            else if (Physics.SphereCast(transform.position + Vector3.up * 0.6f, 0.38f, transform.forward, out _, 1.5f, lineOfSightMask, QueryTriggerInteraction.Ignore))
             {
                 PickNewRoamPoint();
             }

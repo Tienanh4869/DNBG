@@ -2,6 +2,7 @@ using DeathNoteBR.Core;
 using DeathNoteBR.Player;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DeathNoteBR.NoteUser
 {
@@ -26,6 +27,10 @@ namespace DeathNoteBR.NoteUser
 
         public void BindLocalPlayer(PlayerNetworkState player)
         {
+            if (_localPlayer != null)
+            {
+                _localPlayer.IsAlive.OnValueChanged -= HandleAliveChanged;
+            }
             if (_killValidator != null)
             {
                 _killValidator.OnNotebookSubmissionResult -= HandleSubmissionResult;
@@ -34,12 +39,27 @@ namespace DeathNoteBR.NoteUser
             _localPlayer = player;
             _killValidator = player != null ? player.GetComponent<KillValidator>() : null;
 
+            if (_localPlayer != null)
+            {
+                _localPlayer.IsAlive.OnValueChanged += HandleAliveChanged;
+            }
             if (_killValidator != null)
             {
                 _killValidator.OnNotebookSubmissionResult += HandleSubmissionResult;
             }
 
             CloseNotebook();
+        }
+
+        private void HandleAliveChanged(bool prev, bool next)
+        {
+            if (!next && _isOpen) CloseNotebook();
+        }
+
+        private void OnDestroy()
+        {
+            if (_localPlayer != null) _localPlayer.IsAlive.OnValueChanged -= HandleAliveChanged;
+            if (_killValidator != null) _killValidator.OnNotebookSubmissionResult -= HandleSubmissionResult;
         }
 
         public void ToggleNotebook()
@@ -120,6 +140,25 @@ namespace DeathNoteBR.NoteUser
             {
                 enteredNameText.text = _currentBuffer;
             }
+        }
+
+        private void Update()
+        {
+            if (!_isOpen) return;
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+
+            for (Key k = Key.A; k <= Key.Z; k++)
+            {
+                if (kb[k].wasPressedThisFrame)
+                {
+                    PressLetter(k.ToString());
+                }
+            }
+
+            if (kb.backspaceKey.wasPressedThisFrame) PressBackspace();
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) PressSubmit();
+            if (kb.escapeKey.wasPressedThisFrame) CloseNotebook();
         }
     }
 }
