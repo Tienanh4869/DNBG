@@ -1,0 +1,136 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using DeathNoteBR.Core;
+using DeathNoteBR.Player;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace DeathNoteBR.NoteUser
+{
+    /// <summary>
+    /// Server-authoritative Notebook kill validator, pen-scratching audio cue dispatcher,
+    /// and 3-second heartbeat elimination timer.
+    /// </summary>
+    [RequireComponent(typeof(PlayerNetworkState))]
+    public class KillValidator : NetworkBehaviour
+    {
+        [Header("Audio")]
+        [SerializeField] private AudioSource spatialAudioSource;
+        [SerializeField] private AudioClip penScratchClip;
+
+        private PlayerNetworkState _state;
+
+        public event Action<bool, string> OnNotebookSubmissionResult;
+
+        private void Awake()
+        {
+            _state = GetComponent<PlayerNetworkState>();
+        }
+
+        [ServerRpc]
+        public void SetNotebookOpenServerRpc(bool isOpen)
+        {
+            SetNotebookOpenServer(isOpen);
+        }
+
+        public void SetNotebookOpenServer(bool isOpen)
+        {
+            if (!IsServer || !_state.IsAlive.Value) return;
+            if (_state.ServerRole != PlayerRole.NoteUser) return;
+
+            _state.SetWritingStateServer(isOpen);
+
+            if (isOpen)
+            {
+                float radius = MatchManager.Instance != null && MatchManager.Instance.Config != null
+                    ? MatchManager.Instance.Config.penScratchAudioRadius
+                    : 8f;
+                PlayPenScratchClientRpc(transform.position, radius);
+            }
+        }
+
+        [ClientRpc]
+        private void PlayPenScratchClientRpc(Vector3 origin, float maxDistance)
+        {
+            if (spatialAudioSource == null || penScratchClip == null) return;
+            spatialAudioSource.maxDistance = maxDistance;
+            spatialAudioSource.PlayOneShot(penScratchClip);
+        }
+
+        [ServerRpc]
+        public void SubmitNotebookNameServerRpc(string rawName)
+        {
+            SubmitNotebookNameServer(rawName);
+        }
+
+        public void SubmitNotebookNameServer(string rawName)
+        {
+            if (!IsServer || !_state.IsAlive.Value) return;
+            if (_state.ServerRole != PlayerRole.NoteUser) return;
+            if (MatchManager.Instance == null || MatchManager.Instance.CurrentPhase.Value != MatchPhase.Playing) return;
+
+            string normalized = (rawName ?? string.Empty).Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(normalized))
+            {
+                SendResultToOwner(false, "Enter a name first.");
+                return;
+            }
+
+            PlayerNetworkState matchedTarget = FindAliveHumanByAlias(normalized);
+            if (matchedTarget == null)
+            {
+                SendResultToOwner(false, $"No match for '{normalized}'.");
+                return;
+            }
+
+            float delay = MatchManager.Instance.Config != null
+                ? MatchManager.Instance.Config.notebookHeartbeatDelay
+                : 3f;
+
+            matchedTarget.SendHeartbeatWarningServer(delay);
+            StartCoroutine(ExecuteDelayedEliminationServer(matchedTarget, delay));
+            SendResultToOwner(true, $"'{normalized}' written. Heartbeat stopping...");
+        }
+
+        private PlayerNetworkState FindAliveHumanByAlias(string alias)
+        {
+            IReadOnlyList<PlayerNetworkState> players = MatchManager.Instance.GetRegisteredPlayers();
+            foreach (PlayerNetworkState p in players)
+            {
+                if (p != null && p.IsAlive.Value && p.ServerRole == PlayerRole.Human && p.ServerAlias == alias)
+                {
+                    return p;
+                }
+            }
+            return null;
+        }
+
+        private IEnumerator ExecuteDelayedEliminationServer(PlayerNetworkState target, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (target != null && target.IsAlive.Value)
+            {
+                target.EliminateServer("Death Note");
+            }
+        }
+
+        private void SendResultToOwner(bool success, string message)
+        {
+            var targetParams = new ClientRpcParams
+            {
+                Send = new ClientRpcSendParams
+                {
+                    TargetClientIds = new[] { OwnerClientId }
+                }
+            };
+            ReceiveSubmissionResultClientRpc(success, message, targetParams);
+        }
+
+        [ClientRpc]
+        private void ReceiveSubmissionResultClientRpc(bool success, string message, ClientRpcParams rpcParams = default)
+        {
+            OnNotebookSubmissionResult?.Invoke(success, message);
+        }
+    }
+}
