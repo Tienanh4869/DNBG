@@ -94,8 +94,10 @@ namespace DeathNoteBR.Networking
                     if (delta.sqrMagnitude > rangeSq)
                         continue;
 
-                    // Require target to be within forward FOV (~125 deg) instead of 360 deg behind back
-                    if (Vector3.Dot(observer.EyePoint.forward, delta.normalized) < 0.45f)
+                    // Require target to be in front of observer (flat XZ forward ~155 deg cone)
+                    Vector3 flatForward = new Vector3(observer.transform.forward.x, 0f, observer.transform.forward.z).normalized;
+                    Vector3 flatDelta = new Vector3(delta.x, 0f, delta.z).normalized;
+                    if (flatForward.sqrMagnitude > 0.01f && flatDelta.sqrMagnitude > 0.01f && Vector3.Dot(flatForward, flatDelta) < 0.2f)
                         continue;
 
                     if (Physics.Linecast(eyePos, targetPos, out RaycastHit hit, occlusionMask, QueryTriggerInteraction.Ignore))

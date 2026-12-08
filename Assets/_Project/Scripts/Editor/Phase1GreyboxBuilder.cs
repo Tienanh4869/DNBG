@@ -189,13 +189,15 @@ namespace DeathNoteBR.Editor
 
         private static GameObject CreateNameplatePrefab()
         {
-            var go = new GameObject("NameplateText");
-            var tmp = go.AddComponent<TextMeshPro>();
+            var go = new GameObject("NameplateText", typeof(RectTransform));
+            var tmp = go.AddComponent<TextMeshProUGUI>();
             tmp.text = "ALIAS";
-            tmp.fontSize = 4f;
+            tmp.fontSize = 26f;
+            tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = new Color(1f, 0.25f, 0.25f, 1f);
-            tmp.rectTransform.sizeDelta = new Vector2(4f, 1f);
+            tmp.color = new Color(1f, 0.22f, 0.22f, 1f);
+            tmp.raycastTarget = false;
+            tmp.rectTransform.sizeDelta = new Vector2(220f, 44f);
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, NameplatePrefabPath);
             Object.DestroyImmediate(go);
