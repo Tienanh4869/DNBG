@@ -180,8 +180,9 @@ namespace DeathNoteBR.Editor
                 AssetDatabase.CreateAsset(config, ConfigPath);
             }
             config.minPlayersToStart = 1;
-            config.targetMatchPlayers = 6;
+            config.targetMatchPlayers = 10;
             config.fillEmptySlotsWithBots = true;
+            config.noteUserCount = 5;
             EditorUtility.SetDirty(config);
             return config;
         }
@@ -397,13 +398,15 @@ namespace DeathNoteBR.Editor
             CreateCoverZone("CoverZone_Center", new Vector3(0f, 1f, 0f), pal.CoverZone);
             CreateCoverZone("CoverZone_North", new Vector3(-16f, 1f, 10f), pal.CoverZone);
 
-            // Spawn Points (8 open courtyard & alley positions, clear of walls/crates)
+            // Spawn Points (10 open courtyard & alley positions for 5v5, clear of walls/crates)
             var spawnRoot = new GameObject("SpawnPoints");
             Vector3[] spawnCoords =
             {
                 new(0f, 1.2f, -19f),
                 new(-8f, 1.2f, -19f),
                 new(8f, 1.2f, -19f),
+                new(-18f, 1.2f, -10f),
+                new(18f, 1.2f, -10f),
                 new(0f, 1.2f, 20f),
                 new(-9f, 1.2f, 20f),
                 new(9f, 1.2f, 20f),

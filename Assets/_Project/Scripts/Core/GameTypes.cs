@@ -32,9 +32,9 @@ namespace DeathNoteBR.Core
     {
         [Header("Match Rules")]
         [Min(1)] public int minPlayersToStart = 1;
-        [Min(2)] public int targetMatchPlayers = 6;
+        [Min(2)] public int targetMatchPlayers = 10;
         public bool fillEmptySlotsWithBots = true;
-        [Min(1)] public int noteUserCount = 1;
+        [Min(1)] public int noteUserCount = 5;
         public float roleRevealSeconds = 3f;
         public float matchDurationSeconds = 300f;
 

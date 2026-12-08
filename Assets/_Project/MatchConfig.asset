@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: MatchConfig
   m_EditorClassIdentifier: DeathNoteBR::DeathNoteBR.Core.MatchConfig
   minPlayersToStart: 1
-  targetMatchPlayers: 6
+  targetMatchPlayers: 10
   fillEmptySlotsWithBots: 1
-  noteUserCount: 1
+  noteUserCount: 5
   roleRevealSeconds: 3
   matchDurationSeconds: 300
   nameplateBaseRange: 18
