@@ -27,6 +27,7 @@ namespace DeathNoteBR.NoteUser
         // Realistic open-book & live ink drawing state
         private Texture2D _inkCanvasTex;
         private Texture2D _quillTex;
+        private Texture2D _bookFrameTex;
         private Vector2? _lastDrawPx;
         private Vector2 _lastQuillPos;
         private float _quillWriteTimer;
@@ -238,35 +239,31 @@ namespace DeathNoteBR.NoteUser
             }
 
             EnsureInkCanvas();
+            if (_bookFrameTex == null) _bookFrameTex = CreatePixelBookFrameTexture();
 
-            float bookW = Mathf.Min(860f, Screen.width * 0.86f);
-            float bookH = 310f;
+            float bookW = Mathf.Min(880f, Screen.width * 0.88f);
+            float bookH = 340f;
             float bookX = (Screen.width - bookW) * 0.5f;
-            float bookY = Mathf.Max(16f, Screen.height * 0.06f);
-            float halfW = bookW * 0.5f;
+            float bookY = Mathf.Max(10f, Screen.height * 0.04f);
 
             Color prev = GUI.color;
 
-            // Black leather cover border
-            GUI.color = new Color(0.05f, 0.05f, 0.06f, 0.98f);
-            GUI.DrawTexture(new Rect(bookX - 10f, bookY - 10f, bookW + 20f, bookH + 20f), Texture2D.whiteTexture);
+            // Pixel-art Death Note book frame (cover, layered pages, top tabs, right ribbons, bottom ribbon)
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _bookFrameTex);
 
-            // Left Page (Authentic Black Death Note Rules Page + Silver Border)
-            GUI.color = new Color(0.06f, 0.06f, 0.07f, 1f);
-            GUI.DrawTexture(new Rect(bookX, bookY, halfW - 4f, bookH), Texture2D.whiteTexture);
-            GUI.color = new Color(0.75f, 0.75f, 0.78f, 0.65f);
-            GUI.DrawTexture(new Rect(bookX + 10f, bookY + 10f, halfW - 24f, 1.5f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(bookX + 10f, bookY + bookH - 12f, halfW - 24f, 1.5f), Texture2D.whiteTexture);
+            // Inner page rects aligned inside the pixel-art book frame
+            float padX = bookW * 0.065f;
+            float padTop = bookH * 0.145f;
+            float padBot = bookH * 0.125f;
+            float innerW = bookW - padX * 2f;
+            float pageH = bookH - padTop - padBot;
+            float halfW = innerW * 0.5f - 8f;
 
-            // Center Spine Shadow & Bookmark Ribbon
-            GUI.color = new Color(0.18f, 0.16f, 0.14f, 0.9f);
-            GUI.DrawTexture(new Rect(bookX + halfW - 6f, bookY, 12f, bookH), Texture2D.whiteTexture);
-            GUI.color = new Color(0.08f, 0.08f, 0.10f, 1f);
-            GUI.DrawTexture(new Rect(bookX + halfW - 3f, bookY + bookH, 6f, 24f), Texture2D.whiteTexture);
+            Rect leftPage = new Rect(bookX + padX, bookY + padTop, halfW, pageH);
+            Rect rightPage = new Rect(bookX + padX + halfW + 16f, bookY + padTop, halfW, pageH);
 
             // Right Page (Live Ink Drawing Canvas)
-            Rect rightPage = new Rect(bookX + halfW + 4f, bookY, halfW - 4f, bookH);
-            GUI.color = Color.white;
             GUI.DrawTexture(rightPage, _inkCanvasTex);
 
             // Handle mouse/touch drawing on the right page
@@ -287,27 +284,27 @@ namespace DeathNoteBR.NoteUser
                 _lastDrawPx = null;
             }
 
-            // Left Page Text: White Rules on Black Page
-            var ruleTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
-            ruleTitle.normal.textColor = Color.white;
-            GUI.Label(new Rect(bookX + 16f, bookY + 18f, halfW - 32f, 28f), "DEATH NOTE — How to use it", ruleTitle);
+            // Left Page Text: Death Note Rules & Written Names on Cream Parchment
+            var ruleTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 17, fontStyle = FontStyle.Bold };
+            ruleTitle.normal.textColor = new Color(0.14f, 0.10f, 0.08f);
+            GUI.Label(new Rect(leftPage.x + 8f, leftPage.y + 8f, leftPage.width - 16f, 26f), "DEATH NOTE — RULES", ruleTitle);
 
-            var ruleBody = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
-            ruleBody.normal.textColor = new Color(0.86f, 0.86f, 0.88f);
-            GUI.Label(new Rect(bookX + 18f, bookY + 52f, halfW - 36f, 95f),
+            var ruleBody = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
+            ruleBody.normal.textColor = new Color(0.24f, 0.19f, 0.15f);
+            GUI.Label(new Rect(leftPage.x + 12f, leftPage.y + 38f, leftPage.width - 24f, 84f),
                 "1. The human whose name is written in this note shall die.\n2. Draw or type their alias on the right page and press WRITE.", ruleBody);
 
-            GUI.Label(new Rect(bookX + 18f, bookY + 152f, halfW - 36f, 24f), "WRITTEN NAMES:", ruleTitle);
+            GUI.Label(new Rect(leftPage.x + 12f, leftPage.y + 124f, leftPage.width - 24f, 24f), "WRITTEN NAMES:", ruleTitle);
             string historyText = _writtenHistory.Count > 0 ? string.Join(", ", _writtenHistory) : "(None yet)";
-            GUI.Label(new Rect(bookX + 18f, bookY + 182f, halfW - 36f, 110f), historyText, ruleBody);
+            GUI.Label(new Rect(leftPage.x + 12f, leftPage.y + 150f, leftPage.width - 24f, 80f), historyText, ruleBody);
 
             // Right Page Overlay: Current Typed Alias + Clear Ink Button
-            var inkTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 26, fontStyle = FontStyle.Bold };
+            var inkTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 24, fontStyle = FontStyle.Bold };
             inkTitle.normal.textColor = new Color(0.08f, 0.08f, 0.10f);
-            GUI.Label(new Rect(rightPage.x + 12f, rightPage.y + 10f, rightPage.width - 24f, 36f),
+            GUI.Label(new Rect(rightPage.x + 10f, rightPage.y + 6f, rightPage.width - 20f, 34f),
                 string.IsNullOrEmpty(_currentBuffer) ? "(Draw or Type Alias)" : _currentBuffer, inkTitle);
 
-            if (GUI.Button(new Rect(rightPage.xMax - 104f, rightPage.yMax - 38f, 92f, 28f), "Clear Ink"))
+            if (GUI.Button(new Rect(rightPage.xMax - 96f, rightPage.yMax - 32f, 88f, 26f), "Clear Ink"))
             {
                 ClearInkCanvas();
             }
@@ -316,6 +313,82 @@ namespace DeathNoteBR.NoteUser
             DrawAnimatedQuill(rightPage, isDrawing);
 
             GUI.color = prev;
+        }
+
+        private static Texture2D CreatePixelBookFrameTexture()
+        {
+            const int w = 256, h = 160;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    tex.SetPixel(x, y, Color.clear);
+
+            Color outline = new Color(0.05f, 0.04f, 0.05f, 1f);
+            Color leather = new Color(0.14f, 0.13f, 0.16f, 1f);
+            Color leatherHi = new Color(0.22f, 0.20f, 0.25f, 1f);
+            Color pageEdge = new Color(0.76f, 0.69f, 0.56f, 1f);
+            Color page = new Color(0.93f, 0.89f, 0.78f, 1f);
+            Color spineShadow = new Color(0.68f, 0.60f, 0.48f, 1f);
+
+            // Top tabs (left side)
+            DrawPixRect(tex, 32, h - 22, 22, 14, outline);
+            DrawPixRect(tex, 33, h - 21, 20, 12, new Color(0.55f, 0.16f, 0.18f));
+            DrawPixRect(tex, 58, h - 20, 22, 12, outline);
+            DrawPixRect(tex, 59, h - 19, 20, 10, new Color(0.28f, 0.24f, 0.22f));
+            DrawPixRect(tex, 84, h - 20, 22, 12, outline);
+            DrawPixRect(tex, 85, h - 19, 20, 10, new Color(0.28f, 0.24f, 0.22f));
+
+            // Right-side 4 colored bookmark ribbons (crimson, blue, green, purple)
+            Color[] ribCols =
+            {
+                new(0.76f, 0.18f, 0.20f),
+                new(0.22f, 0.46f, 0.72f),
+                new(0.26f, 0.58f, 0.28f),
+                new(0.52f, 0.24f, 0.60f)
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                int ry = h - 42 - i * 20;
+                DrawPixRect(tex, w - 20, ry, 18, 14, outline);
+                DrawPixRect(tex, w - 19, ry + 1, 15, 12, ribCols[i]);
+                // Swallowtail notch
+                tex.SetPixel(w - 4, ry + 6, Color.clear);
+                tex.SetPixel(w - 4, ry + 7, Color.clear);
+                tex.SetPixel(w - 5, ry + 6, outline);
+                tex.SetPixel(w - 5, ry + 7, outline);
+            }
+
+            // Outer black leather cover
+            DrawPixRect(tex, 10, 10, w - 26, h - 26, outline);
+            DrawPixRect(tex, 12, 12, w - 30, h - 30, leather);
+            DrawPixRect(tex, 13, 13, 3, h - 32, leatherHi);
+            DrawPixRect(tex, w - 22, 13, 3, h - 32, leatherHi);
+
+            // Layered page edges + cream parchment pages
+            DrawPixRect(tex, 15, 15, w - 36, h - 34, outline);
+            DrawPixRect(tex, 16, 16, w - 38, h - 36, pageEdge);
+            DrawPixRect(tex, 17, 20, w - 40, h - 41, page);
+
+            // Center spine crease + shadow
+            int mid = (17 + (w - 23)) / 2;
+            DrawPixRect(tex, mid - 3, 16, 6, h - 36, spineShadow);
+            DrawPixRect(tex, mid - 1, 16, 2, h - 36, outline);
+
+            // Bottom-left crimson bookmark ribbon
+            DrawPixRect(tex, 42, 2, 10, 16, outline);
+            DrawPixRect(tex, 43, 3, 8, 14, new Color(0.76f, 0.16f, 0.18f));
+            tex.SetPixel(46, 3, Color.clear);
+            tex.SetPixel(47, 3, Color.clear);
+
+            tex.Apply();
+            return tex;
+        }
+
+        private static void DrawPixRect(Texture2D tex, int x0, int y0, int rw, int rh, Color c)
+        {
+            for (int y = Mathf.Max(0, y0); y < Mathf.Min(tex.height, y0 + rh); y++)
+                for (int x = Mathf.Max(0, x0); x < Mathf.Min(tex.width, x0 + rw); x++)
+                    tex.SetPixel(x, y, c);
         }
 
         private void DrawAnimatedQuill(Rect rightPage, bool isDrawing)
