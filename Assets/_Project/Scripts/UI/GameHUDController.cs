@@ -207,60 +207,12 @@ namespace DeathNoteBR.UI
         {
             _lastDeathCause = DeathNoteCauses.Get(cause);
             _deathScreenTimer = 4.2f;
+            AmongUsDeathBanner.PlayKillSting();
         }
 
         private void OnGUI()
         {
-            if (_deathScreenTimer <= 0f) return;
-
-            float alpha = Mathf.Clamp01(_deathScreenTimer * 1.5f);
-            Color prev = GUI.color;
-
-            // Dark dramatic Among Us-style backdrop
-            GUI.color = new Color(0.05f, 0.02f, 0.03f, 0.85f * alpha);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-
-            float cardW = Mathf.Min(720f, Screen.width * 0.88f);
-            float cardH = 260f;
-            float x = (Screen.width - cardW) * 0.5f;
-            float y = (Screen.height - cardH) * 0.5f;
-
-            // Accent border + dark card
-            GUI.color = new Color(_lastDeathCause.Accent.r, _lastDeathCause.Accent.g, _lastDeathCause.Accent.b, alpha);
-            GUI.DrawTexture(new Rect(x - 4f, y - 4f, cardW + 8f, cardH + 8f), Texture2D.whiteTexture);
-
-            GUI.color = new Color(0.09f, 0.09f, 0.11f, 0.96f * alpha);
-            GUI.DrawTexture(new Rect(x, y, cardW, cardH), Texture2D.whiteTexture);
-
-            GUI.color = new Color(1f, 1f, 1f, alpha);
-            var tagStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 20,
-                fontStyle = FontStyle.Bold
-            };
-            tagStyle.normal.textColor = new Color(0.85f, 0.85f, 0.88f);
-            GUI.Label(new Rect(x, y + 22f, cardW, 32f), "ELIMINATED BY THE DEATH NOTE", tagStyle);
-
-            var titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 36,
-                fontStyle = FontStyle.Bold
-            };
-            titleStyle.normal.textColor = _lastDeathCause.Accent;
-            GUI.Label(new Rect(x + 20f, y + 72f, cardW - 40f, 64f), _lastDeathCause.Headline, titleStyle);
-
-            var detailStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 22,
-                wordWrap = true
-            };
-            detailStyle.normal.textColor = Color.white;
-            GUI.Label(new Rect(x + 36f, y + 148f, cardW - 72f, 80f), _lastDeathCause.Detail, detailStyle);
-
-            GUI.color = prev;
+            AmongUsDeathBanner.Draw(_lastDeathCause, _deathScreenTimer, 4.2f);
         }
 
         private void HandleKillFeedReceived(string message)
