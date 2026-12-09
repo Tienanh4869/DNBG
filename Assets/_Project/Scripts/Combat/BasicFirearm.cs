@@ -386,6 +386,27 @@ namespace DeathNoteBR.Combat
                 // Glowing red sniper center dot
                 GUI.color = new Color(1f, 0.15f, 0.15f, alpha);
                 GUI.DrawTexture(new Rect(cx - 3f, cy - 3f, 6f, 6f), Texture2D.whiteTexture);
+
+                // On-screen FIRE & UNSCOPE buttons when cursor is unlocked (Mobile / Editor UI mode)
+                if (Cursor.lockState != CursorLockMode.Locked)
+                {
+                    GUI.color = new Color(0.88f, 0.22f, 0.24f, 0.92f);
+                    if (GUI.Button(new Rect(Screen.width - 170f, Screen.height - 170f, 140f, 140f), "FIRE"))
+                    {
+                        if (Time.time >= _clientNextFireTime)
+                        {
+                            _clientNextFireTime = Time.time + fireCooldown;
+                            Transform aim = Camera.main != null ? Camera.main.transform : (muzzleOrigin != null ? muzzleOrigin : transform);
+                            FireServerRpc(aim.position, aim.forward);
+                        }
+                    }
+
+                    GUI.color = new Color(0.14f, 0.45f, 0.82f, 0.92f);
+                    if (GUI.Button(new Rect(Screen.width - 170f, Screen.height - 245f, 140f, 60f), "UNSCOPE"))
+                    {
+                        MobileTouchInput.Instance?.ToggleAim();
+                    }
+                }
             }
 
             if (_hitmarkerTimer > 0f)
