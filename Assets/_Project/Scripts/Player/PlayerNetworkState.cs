@@ -1,5 +1,6 @@
 using System;
 using DeathNoteBR.Core;
+using DeathNoteBR.NoteUser;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -60,6 +61,7 @@ namespace DeathNoteBR.Player
         public event Action<PlayerRole, string> OnLocalRoleAssigned;
         public event Action<bool> OnAliveChanged;
         public event Action<float> OnHeartbeatWarning;
+        public event Action<DeathCauseType> OnDeathNoteEliminated;
         public event Action<ulong> OnDamagedServer;
 
         public override void OnNetworkSpawn()
@@ -163,6 +165,41 @@ namespace DeathNoteBR.Player
             {
                 EliminateServer("Gunshot");
             }
+        }
+
+        public void EliminateByDeathNoteServer(DeathCauseType cause)
+        {
+            if (!IsServer || !IsAlive.Value) return;
+
+            DeathCauseInfo info = DeathNoteCauses.Get(cause);
+            Vector3 deathPos = transform.position;
+            EliminateServer(info.ReasonLabel);
+
+            PlayDeathNoteEffectClientRpc(deathPos, (byte)cause);
+
+            if (!IsBot.Value)
+            {
+                var targetParams = new ClientRpcParams
+                {
+                    Send = new ClientRpcSendParams
+                    {
+                        TargetClientIds = new[] { OwnerClientId }
+                    }
+                };
+                ShowDeathCauseScreenClientRpc((byte)cause, targetParams);
+            }
+        }
+
+        [ClientRpc]
+        private void PlayDeathNoteEffectClientRpc(Vector3 deathPos, byte causeId)
+        {
+            DeathNoteCauses.SpawnWorldVfx(this, deathPos, (DeathCauseType)causeId);
+        }
+
+        [ClientRpc]
+        private void ShowDeathCauseScreenClientRpc(byte causeId, ClientRpcParams rpcParams = default)
+        {
+            OnDeathNoteEliminated?.Invoke((DeathCauseType)causeId);
         }
 
         public void EliminateServer(string reason)

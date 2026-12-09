@@ -117,10 +117,13 @@ namespace DeathNoteBR.NoteUser
                 ? MatchManager.Instance.Config.notebookHeartbeatDelay
                 : 3f;
 
+            DeathCauseType cause = DeathNoteCauses.PickRandom();
+            DeathCauseInfo info = DeathNoteCauses.Get(cause);
+
             _pendingVictims.Add(matchedTarget.NetworkObjectId);
             matchedTarget.SendHeartbeatWarningServer(delay);
-            StartCoroutine(ExecuteDelayedEliminationServer(matchedTarget, delay));
-            SendResultToOwner(true, $"'{normalized}' written. Heartbeat stopping...");
+            StartCoroutine(ExecuteDelayedEliminationServer(matchedTarget, delay, cause));
+            SendResultToOwner(true, $"'{normalized}' written ({info.ReasonLabel}). Heartbeat stopping...");
         }
 
         private PlayerNetworkState FindAliveHumanByAlias(string alias)
@@ -136,14 +139,14 @@ namespace DeathNoteBR.NoteUser
             return null;
         }
 
-        private IEnumerator ExecuteDelayedEliminationServer(PlayerNetworkState target, float delay)
+        private IEnumerator ExecuteDelayedEliminationServer(PlayerNetworkState target, float delay, DeathCauseType cause)
         {
             ulong targetId = target != null ? target.NetworkObjectId : 0;
             yield return new WaitForSeconds(delay);
             _pendingVictims.Remove(targetId);
             if (target != null && target.IsAlive.Value)
             {
-                target.EliminateServer("Death Note");
+                target.EliminateByDeathNoteServer(cause);
             }
         }
 
