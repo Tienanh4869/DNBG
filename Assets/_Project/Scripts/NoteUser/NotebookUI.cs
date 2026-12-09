@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DeathNoteBR.Core;
 using DeathNoteBR.Player;
 using TMPro;
@@ -22,6 +23,12 @@ namespace DeathNoteBR.NoteUser
         private KillValidator _killValidator;
         private string _currentBuffer = string.Empty;
         private bool _isOpen;
+
+        // Realistic open-book & live ink drawing state
+        private Texture2D _inkCanvasTex;
+        private Vector2? _lastDrawPx;
+        private readonly List<string> _writtenHistory = new();
+        private string _lastFeedback = string.Empty;
 
         public bool IsOpen => _isOpen;
 
@@ -122,6 +129,7 @@ namespace DeathNoteBR.NoteUser
 
         private void HandleSubmissionResult(bool success, string message)
         {
+            _lastFeedback = message;
             if (feedbackText != null)
             {
                 feedbackText.text = message;
@@ -129,6 +137,10 @@ namespace DeathNoteBR.NoteUser
 
             if (success)
             {
+                if (!string.IsNullOrEmpty(_currentBuffer))
+                {
+                    _writtenHistory.Add(_currentBuffer);
+                }
                 _currentBuffer = string.Empty;
                 RefreshDisplay();
             }
@@ -159,6 +171,134 @@ namespace DeathNoteBR.NoteUser
             if (kb.backspaceKey.wasPressedThisFrame) PressBackspace();
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) PressSubmit();
             if (kb.escapeKey.wasPressedThisFrame) CloseNotebook();
+        }
+
+        private void EnsureInkCanvas()
+        {
+            if (_inkCanvasTex != null) return;
+            const int w = 420, h = 280;
+            _inkCanvasTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            ClearInkCanvas();
+        }
+
+        public void ClearInkCanvas()
+        {
+            if (_inkCanvasTex == null) return;
+            Color paper = new Color(0.93f, 0.89f, 0.78f, 1f);
+            Color line = new Color(0.76f, 0.72f, 0.63f, 1f);
+            for (int y = 0; y < _inkCanvasTex.height; y++)
+            {
+                bool isLine = (y > 20 && y < _inkCanvasTex.height - 20 && y % 28 == 0);
+                for (int x = 0; x < _inkCanvasTex.width; x++)
+                {
+                    _inkCanvasTex.SetPixel(x, y, isLine ? line : paper);
+                }
+            }
+            _inkCanvasTex.Apply();
+        }
+
+        private void DrawInkStroke(Vector2 fromPx, Vector2 toPx)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(fromPx, toPx)));
+            Color ink = new Color(0.06f, 0.06f, 0.08f, 1f);
+            for (int i = 0; i <= steps; i++)
+            {
+                Vector2 p = Vector2.Lerp(fromPx, toPx, (float)i / steps);
+                int cx = Mathf.RoundToInt(p.x);
+                int cy = Mathf.RoundToInt(p.y);
+                for (int dy = -2; dy <= 2; dy++)
+                {
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        if (dx * dx + dy * dy > 5) continue;
+                        int px = cx + dx;
+                        int py = cy + dy;
+                        if (px >= 0 && px < _inkCanvasTex.width && py >= 0 && py < _inkCanvasTex.height)
+                        {
+                            _inkCanvasTex.SetPixel(px, py, ink);
+                        }
+                    }
+                }
+            }
+            _inkCanvasTex.Apply();
+        }
+
+        private void OnGUI()
+        {
+            if (!_isOpen)
+            {
+                _lastDrawPx = null;
+                return;
+            }
+
+            EnsureInkCanvas();
+
+            float bookW = Mathf.Min(860f, Screen.width * 0.86f);
+            float bookH = 310f;
+            float bookX = (Screen.width - bookW) * 0.5f;
+            float bookY = Mathf.Max(16f, Screen.height * 0.06f);
+            float halfW = bookW * 0.5f;
+
+            Color prev = GUI.color;
+
+            // Black leather cover border
+            GUI.color = new Color(0.05f, 0.05f, 0.06f, 0.98f);
+            GUI.DrawTexture(new Rect(bookX - 10f, bookY - 10f, bookW + 20f, bookH + 20f), Texture2D.whiteTexture);
+
+            // Left Page (Rules + Written Names)
+            GUI.color = new Color(0.91f, 0.87f, 0.76f, 1f);
+            GUI.DrawTexture(new Rect(bookX, bookY, halfW - 4f, bookH), Texture2D.whiteTexture);
+
+            // Center Spine Shadow
+            GUI.color = new Color(0.25f, 0.22f, 0.18f, 0.85f);
+            GUI.DrawTexture(new Rect(bookX + halfW - 6f, bookY, 12f, bookH), Texture2D.whiteTexture);
+
+            // Right Page (Live Ink Drawing Canvas)
+            Rect rightPage = new Rect(bookX + halfW + 4f, bookY, halfW - 4f, bookH);
+            GUI.color = Color.white;
+            GUI.DrawTexture(rightPage, _inkCanvasTex);
+
+            // Handle mouse/touch drawing on the right page
+            Event e = Event.current;
+            if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0 && rightPage.Contains(e.mousePosition))
+            {
+                float nx = (e.mousePosition.x - rightPage.x) / rightPage.width;
+                float ny = 1f - ((e.mousePosition.y - rightPage.y) / rightPage.height);
+                Vector2 px = new Vector2(nx * _inkCanvasTex.width, ny * _inkCanvasTex.height);
+                DrawInkStroke(_lastDrawPx ?? px, px);
+                _lastDrawPx = px;
+            }
+            else if (e.type == EventType.MouseUp)
+            {
+                _lastDrawPx = null;
+            }
+
+            // Left Page Text: Death Note Rules & Written Log
+            var ruleTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
+            ruleTitle.normal.textColor = new Color(0.1f, 0.1f, 0.12f);
+            GUI.Label(new Rect(bookX + 16f, bookY + 14f, halfW - 32f, 28f), "DEATH NOTE — HOW TO USE IT", ruleTitle);
+
+            var ruleBody = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
+            ruleBody.normal.textColor = new Color(0.18f, 0.16f, 0.14f);
+            GUI.Label(new Rect(bookX + 18f, bookY + 46f, halfW - 36f, 95f),
+                "1. The human whose name is written in this note shall die.\n2. Draw or type their alias on the right page and press WRITE.", ruleBody);
+
+            GUI.Label(new Rect(bookX + 18f, bookY + 148f, halfW - 36f, 24f), "WRITTEN NAMES:", ruleTitle);
+            string historyText = _writtenHistory.Count > 0 ? string.Join(", ", _writtenHistory) : "(None yet)";
+            GUI.Label(new Rect(bookX + 18f, bookY + 178f, halfW - 36f, 110f), historyText, ruleBody);
+
+            // Right Page Overlay: Current Typed Alias + Clear Ink Button
+            var inkTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 26, fontStyle = FontStyle.Bold };
+            inkTitle.normal.textColor = new Color(0.08f, 0.08f, 0.10f);
+            GUI.Label(new Rect(rightPage.x + 12f, rightPage.y + 10f, rightPage.width - 24f, 36f),
+                string.IsNullOrEmpty(_currentBuffer) ? "(Draw or Type Alias)" : _currentBuffer, inkTitle);
+
+            if (GUI.Button(new Rect(rightPage.xMax - 104f, rightPage.yMax - 38f, 92f, 28f), "Clear Ink"))
+            {
+                ClearInkCanvas();
+            }
+
+            GUI.color = prev;
         }
     }
 }
