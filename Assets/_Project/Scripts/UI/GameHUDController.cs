@@ -25,6 +25,9 @@ namespace DeathNoteBR.UI
         [SerializeField] private TMP_Text aliveCountsText;
         [SerializeField] private TMP_Text killFeedText;
         [SerializeField] private TMP_Text botModeButtonText;
+        [SerializeField] private TMP_Text skinButtonText;
+
+        private static readonly string[] SkinNames = { "Light", "Near", "L", "Misa", "Ghost", "Crimson" };
 
         [Header("Role Action Roots")]
         [SerializeField] private GameObject humanControlsRoot;
@@ -155,6 +158,10 @@ namespace DeathNoteBR.UI
             if (kb != null && kb.bKey.wasPressedThisFrame && !notebookOpen)
             {
                 OnCycleBotModeClicked();
+            }
+            if (kb != null && kb.kKey.wasPressedThisFrame && !notebookOpen)
+            {
+                OnCycleSkinClicked();
             }
 
             if (!isPlaying || notebookOpen)
@@ -316,6 +323,19 @@ namespace DeathNoteBR.UI
             if (MatchManager.Instance != null && MatchManager.Instance.IsSpawned)
             {
                 MatchManager.Instance.CycleBotModeServerRpc();
+            }
+        }
+
+        public void OnCycleSkinClicked()
+        {
+            int next = (PlayerPrefs.GetInt("DeathNoteBR_SelectedSkin", 0) + 1) % SkinNames.Length;
+            PlayerPrefs.SetInt("DeathNoteBR_SelectedSkin", next);
+            PlayerPrefs.Save();
+
+            if (skinButtonText != null) skinButtonText.text = $"Skin: {SkinNames[next]} (K)";
+            if (_localPlayer != null)
+            {
+                _localPlayer.GetComponent<PlayerCharacterVisuals>()?.SetCustomSkinServerRpc(next);
             }
         }
     }

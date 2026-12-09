@@ -562,9 +562,14 @@ namespace DeathNoteBR.Editor
             public Material KiraSuit;
             public Material NearWhite;
             public Material LInvestigator;
+            public Material MisaGothic;
+            public Material TacticalGhost;
+            public Material CrimsonCyber;
             public Material HairBrown;
             public Material HairWhite;
             public Material HairBlack;
+            public Material HairBlonde;
+            public Material HairSilver;
             public Material DeathNoteBook;
         }
 
@@ -577,9 +582,14 @@ namespace DeathNoteBR.Editor
                 KiraSuit = CreateLitMat("CharKiraSuitMat", Color.white, CreateSuitTexture("CharKiraSuitTex", new Color(0.11f, 0.12f, 0.14f), true), Vector2.one, 0.15f),
                 NearWhite = CreateLitMat("CharNearWhiteMat", Color.white, CreateSuitTexture("CharNearWhiteTex", new Color(0.88f, 0.89f, 0.91f), false), Vector2.one, 0.1f),
                 LInvestigator = CreateLitMat("CharLMat", Color.white, CreateSuitTexture("CharLTex", new Color(0.22f, 0.27f, 0.36f), false), Vector2.one, 0.1f),
+                MisaGothic = CreateLitMat("CharMisaMat", Color.white, CreateSuitTexture("CharMisaTex", new Color(0.14f, 0.08f, 0.16f), false), Vector2.one, 0.18f),
+                TacticalGhost = CreateLitMat("CharGhostMat", Color.white, CreateSuitTexture("CharGhostTex", new Color(0.24f, 0.27f, 0.30f), false), Vector2.one, 0.2f),
+                CrimsonCyber = CreateLitMat("CharCrimsonMat", Color.white, CreateSuitTexture("CharCrimsonTex", new Color(0.58f, 0.12f, 0.14f), true), Vector2.one, 0.22f),
                 HairBrown = CreateLitMat("CharHairBrownMat", new Color(0.42f, 0.25f, 0.13f), null, null, 0.15f),
                 HairWhite = CreateLitMat("CharHairWhiteMat", new Color(0.88f, 0.89f, 0.92f), null, null, 0.15f),
                 HairBlack = CreateLitMat("CharHairBlackMat", new Color(0.09f, 0.09f, 0.11f), null, null, 0.15f),
+                HairBlonde = CreateLitMat("CharHairBlondeMat", new Color(0.92f, 0.78f, 0.32f), null, null, 0.15f),
+                HairSilver = CreateLitMat("CharHairSilverMat", new Color(0.70f, 0.74f, 0.80f), null, null, 0.2f),
                 DeathNoteBook = CreateLitMat("DeathNoteBookMat", Color.white, CreateDeathNoteSignTexture("DeathNoteBookTex", new Color(0.08f, 0.08f, 0.09f), new Color(0.92f, 0.92f, 0.92f)), Vector2.one, 0.2f),
             };
         }

@@ -337,8 +337,8 @@ namespace DeathNoteBR.Editor
                 hairBangL.GetComponent<Renderer>(),
                 hairBangR.GetComponent<Renderer>(),
             });
-            SetSerializedObjectArray(visuals, "outfitMaterials", new Object[] { pal.KiraSuit, pal.NearWhite, pal.LInvestigator });
-            SetSerializedObjectArray(visuals, "hairMaterials", new Object[] { pal.HairBrown, pal.HairWhite, pal.HairBlack });
+            SetSerializedObjectArray(visuals, "outfitMaterials", new Object[] { pal.KiraSuit, pal.NearWhite, pal.LInvestigator, pal.MisaGothic, pal.TacticalGhost, pal.CrimsonCyber });
+            SetSerializedObjectArray(visuals, "hairMaterials", new Object[] { pal.HairBrown, pal.HairWhite, pal.HairBlack, pal.HairBlonde, pal.HairSilver, pal.HairBlack });
             return visuals;
         }
 
@@ -540,12 +540,15 @@ namespace DeathNoteBR.Editor
             Button clientBtn = CreateModernButton(lobbyRoot.transform, "ClientButton", new Vector2(-128f, -44f), new Vector2(1f, 1f), new Vector2(138f, 48f), "CLIENT", new Color(0.14f, 0.18f, 0.25f, 0.92f), Color.white, roundedSprite);
             Button startBtn = CreateModernButton(lobbyRoot.transform, "StartMatchButton", new Vector2(-202f, -104f), new Vector2(1f, 1f), new Vector2(286f, 52f), "START MATCH (5v5)", new Color(0.16f, 0.68f, 0.40f, 0.95f), Color.white, roundedSprite);
             Button botModeBtn = CreateModernButton(lobbyRoot.transform, "BotModeButton", new Vector2(-202f, -164f), new Vector2(1f, 1f), new Vector2(286f, 44f), "Bots: Normal (B)", new Color(0.12f, 0.15f, 0.20f, 0.88f), new Color(0.84f, 0.88f, 0.95f, 1f), roundedSprite);
+            Button skinBtn = CreateModernButton(lobbyRoot.transform, "SkinButton", new Vector2(-202f, -214f), new Vector2(1f, 1f), new Vector2(286f, 44f), "Skin: Light (K)", new Color(0.16f, 0.14f, 0.24f, 0.90f), new Color(0.95f, 0.86f, 1f, 1f), roundedSprite);
 
             UnityEventTools.AddPersistentListener(hostBtn.onClick, hud.OnStartHostClicked);
             UnityEventTools.AddPersistentListener(clientBtn.onClick, hud.OnStartClientClicked);
             UnityEventTools.AddPersistentListener(startBtn.onClick, hud.OnStartMatchClicked);
             UnityEventTools.AddPersistentListener(botModeBtn.onClick, hud.OnCycleBotModeClicked);
+            UnityEventTools.AddPersistentListener(skinBtn.onClick, hud.OnCycleSkinClicked);
             SetSerializedObjectRef(hud, "botModeButtonText", botModeBtn.GetComponentInChildren<TMP_Text>());
+            SetSerializedObjectRef(hud, "skinButtonText", skinBtn.GetComponentInChildren<TMP_Text>());
 
             // Green CS:GO-style Crosshair
             var crosshair = new GameObject("Crosshair", typeof(RectTransform));

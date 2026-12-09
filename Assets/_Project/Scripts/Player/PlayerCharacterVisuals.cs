@@ -59,6 +59,19 @@ namespace DeathNoteBR.Player
             UpdateRigVisibility();
             UpdateDeathNoteProp();
             _lastPos = transform.position;
+
+            if (IsOwner && IsLocalPlayer && !_state.IsBot.Value)
+            {
+                int savedSkin = PlayerPrefs.GetInt("DeathNoteBR_SelectedSkin", 0);
+                SetCustomSkinServerRpc(savedSkin);
+            }
+        }
+
+        [ServerRpc]
+        public void SetCustomSkinServerRpc(int skinIndex)
+        {
+            int count = outfitMaterials != null && outfitMaterials.Length > 0 ? outfitMaterials.Length : 6;
+            StyleIndex.Value = ((skinIndex % count) + count) % count;
         }
 
         public override void OnNetworkDespawn()
