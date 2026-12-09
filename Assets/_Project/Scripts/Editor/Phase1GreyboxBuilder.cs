@@ -495,23 +495,37 @@ namespace DeathNoteBR.Editor
 
             var hud = canvasGo.AddComponent<GameHUDController>();
 
-            // Tactical dark translucent HUD bars
-            CreateHudPanel(canvasGo.transform, "TopTimerPanel", new Vector2(0f, -14f), new Vector2(0.5f, 1f), new Vector2(260f, 54f), new Color(0.08f, 0.10f, 0.14f, 0.72f));
-            CreateHudPanel(canvasGo.transform, "BottomHealthPanel", new Vector2(20f, 20f), new Vector2(0f, 0f), new Vector2(210f, 56f), new Color(0.08f, 0.10f, 0.14f, 0.72f));
-            CreateHudPanel(canvasGo.transform, "TopLeftRolePanel", new Vector2(20f, -14f), new Vector2(0f, 1f), new Vector2(460f, 88f), new Color(0.08f, 0.10f, 0.14f, 0.65f));
+            // Modern dark-obsidian glass HUD cards with crisp accent bars
+            Sprite roundedSprite = GetOrCreateUISprite("RoundedPanel", 64, 14, isCircle: false);
+            Sprite circleSprite = GetOrCreateUISprite("CircleUI", 128, 0, isCircle: true);
 
-            TMP_Text roleText = CreateTMP(canvasGo.transform, "RoleText", new Vector2(34f, -22f), new Vector2(0f, 1f), "ROLE: UNASSIGNED", 26);
-            TMP_Text aliveText = CreateTMP(canvasGo.transform, "AliveCountsText", new Vector2(34f, -60f), new Vector2(0f, 1f), "Humans: 0  |  Note Users: 0", 22);
-            TMP_Text healthText = CreateTMP(canvasGo.transform, "HealthText", new Vector2(36f, 20f), new Vector2(0f, 0f), "HP: 100", 30);
+            GameObject roleCard = CreateHudPanel(canvasGo.transform, "TopLeftRolePanel", new Vector2(24f, -18f), new Vector2(0f, 1f), new Vector2(540f, 94f), new Color(0.06f, 0.08f, 0.12f, 0.84f), roundedSprite);
+            CreateAccentBar(roleCard.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(5f, 0f), new Color(0.90f, 0.22f, 0.26f, 1f));
+
+            GameObject timerCard = CreateHudPanel(canvasGo.transform, "TopTimerPanel", new Vector2(0f, -16f), new Vector2(0.5f, 1f), new Vector2(220f, 60f), new Color(0.06f, 0.08f, 0.12f, 0.88f), roundedSprite);
+            CreateAccentBar(timerCard.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 3f), new Color(0.25f, 0.72f, 0.98f, 1f), isTopBar: true);
+
+            GameObject healthCard = CreateHudPanel(canvasGo.transform, "BottomHealthPanel", new Vector2(24f, 22f), new Vector2(0f, 0f), new Vector2(220f, 64f), new Color(0.06f, 0.08f, 0.12f, 0.86f), roundedSprite);
+            CreateAccentBar(healthCard.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(5f, 0f), new Color(0.18f, 0.80f, 0.44f, 1f));
+
+            TMP_Text roleText = CreateTMP(canvasGo.transform, "RoleText", new Vector2(42f, -26f), new Vector2(0f, 1f), "ROLE: UNASSIGNED", 24);
+            roleText.fontStyle = FontStyles.Bold;
+            TMP_Text aliveText = CreateTMP(canvasGo.transform, "AliveCountsText", new Vector2(42f, -66f), new Vector2(0f, 1f), "Humans: 0  |  Note Users: 0", 19);
+            aliveText.color = new Color(0.75f, 0.80f, 0.88f, 1f);
+            TMP_Text healthText = CreateTMP(canvasGo.transform, "HealthText", new Vector2(44f, 22f), new Vector2(0f, 0f), "HP: 100", 30);
+            healthText.fontStyle = FontStyles.Bold;
             healthText.alignment = TextAlignmentOptions.MidlineLeft;
-            healthText.rectTransform.sizeDelta = new Vector2(190f, 56f);
-            TMP_Text timerText = CreateTMP(canvasGo.transform, "TimerText", new Vector2(0f, -20f), new Vector2(0.5f, 1f), "05:00", 34);
+            healthText.rectTransform.sizeDelta = new Vector2(190f, 64f);
+            TMP_Text timerText = CreateTMP(canvasGo.transform, "TimerText", new Vector2(0f, -23f), new Vector2(0.5f, 1f), "05:00", 34);
+            timerText.fontStyle = FontStyles.Bold;
             timerText.alignment = TextAlignmentOptions.Center;
-            TMP_Text bannerText = CreateTMP(canvasGo.transform, "MatchBannerText", new Vector2(0f, -82f), new Vector2(0.5f, 1f), "LOBBY", 30);
+            TMP_Text bannerText = CreateTMP(canvasGo.transform, "MatchBannerText", new Vector2(0f, -92f), new Vector2(0.5f, 1f), "LOBBY", 28);
+            bannerText.fontStyle = FontStyles.Bold;
             bannerText.alignment = TextAlignmentOptions.Center;
-            TMP_Text killFeedText = CreateTMP(canvasGo.transform, "KillFeedText", new Vector2(-20f, -170f), new Vector2(1f, 1f), "", 22);
+            TMP_Text killFeedText = CreateTMP(canvasGo.transform, "KillFeedText", new Vector2(-24f, -225f), new Vector2(1f, 1f), "", 20);
             killFeedText.alignment = TextAlignmentOptions.TopRight;
-            killFeedText.rectTransform.sizeDelta = new Vector2(520f, 180f);
+            killFeedText.color = new Color(0.96f, 0.88f, 0.88f, 1f);
+            killFeedText.rectTransform.sizeDelta = new Vector2(540f, 180f);
 
             SetSerializedObjectRef(hud, "roleText", roleText);
             SetSerializedObjectRef(hud, "healthText", healthText);
@@ -520,18 +534,12 @@ namespace DeathNoteBR.Editor
             SetSerializedObjectRef(hud, "matchBannerText", bannerText);
             SetSerializedObjectRef(hud, "killFeedText", killFeedText);
 
-            // Lobby Buttons (Top Right)
-            var lobbyRoot = new GameObject("LobbyButtons", typeof(RectTransform));
-            lobbyRoot.transform.SetParent(canvasGo.transform, false);
-            var lobbyRect = lobbyRoot.GetComponent<RectTransform>();
-            lobbyRect.anchorMin = Vector2.zero;
-            lobbyRect.anchorMax = Vector2.one;
-            lobbyRect.sizeDelta = Vector2.zero;
-
-            Button hostBtn = CreateButton(lobbyRoot.transform, "HostButton", new Vector2(-280f, -40f), new Vector2(1f, 1f), new Vector2(140f, 50f), "Host");
-            Button clientBtn = CreateButton(lobbyRoot.transform, "ClientButton", new Vector2(-130f, -40f), new Vector2(1f, 1f), new Vector2(140f, 50f), "Client");
-            Button startBtn = CreateButton(lobbyRoot.transform, "StartMatchButton", new Vector2(-205f, -100f), new Vector2(1f, 1f), new Vector2(290f, 50f), "Start Match (vs Bots)");
-            Button botModeBtn = CreateButton(lobbyRoot.transform, "BotModeButton", new Vector2(-205f, -158f), new Vector2(1f, 1f), new Vector2(290f, 44f), "Bots: Normal (B)");
+            // Modern Lobby / Match Controls (Top Right)
+            var lobbyRoot = CreateFullScreenRect(canvasGo.transform, "LobbyButtons");
+            Button hostBtn = CreateModernButton(lobbyRoot.transform, "HostButton", new Vector2(-276f, -44f), new Vector2(1f, 1f), new Vector2(138f, 48f), "HOST", new Color(0.14f, 0.18f, 0.25f, 0.92f), Color.white, roundedSprite);
+            Button clientBtn = CreateModernButton(lobbyRoot.transform, "ClientButton", new Vector2(-128f, -44f), new Vector2(1f, 1f), new Vector2(138f, 48f), "CLIENT", new Color(0.14f, 0.18f, 0.25f, 0.92f), Color.white, roundedSprite);
+            Button startBtn = CreateModernButton(lobbyRoot.transform, "StartMatchButton", new Vector2(-202f, -104f), new Vector2(1f, 1f), new Vector2(286f, 52f), "START MATCH (5v5)", new Color(0.16f, 0.68f, 0.40f, 0.95f), Color.white, roundedSprite);
+            Button botModeBtn = CreateModernButton(lobbyRoot.transform, "BotModeButton", new Vector2(-202f, -164f), new Vector2(1f, 1f), new Vector2(286f, 44f), "Bots: Normal (B)", new Color(0.12f, 0.15f, 0.20f, 0.88f), new Color(0.84f, 0.88f, 0.95f, 1f), roundedSprite);
 
             UnityEventTools.AddPersistentListener(hostBtn.onClick, hud.OnStartHostClicked);
             UnityEventTools.AddPersistentListener(clientBtn.onClick, hud.OnStartClientClicked);
@@ -542,32 +550,27 @@ namespace DeathNoteBR.Editor
             // Green CS:GO-style Crosshair
             var crosshair = new GameObject("Crosshair", typeof(RectTransform));
             crosshair.transform.SetParent(canvasGo.transform, false);
-            var crossTmp = CreateTMP(crosshair.transform, "Plus", Vector2.zero, new Vector2(0.5f, 0.5f), "+", 38);
+            var crossTmp = CreateTMP(crosshair.transform, "Plus", Vector2.zero, new Vector2(0.5f, 0.5f), "+", 36);
             crossTmp.alignment = TextAlignmentOptions.Center;
-            crossTmp.color = new Color(0.25f, 1f, 0.25f, 0.95f);
+            crossTmp.color = new Color(0.25f, 1f, 0.35f, 0.95f);
             crossTmp.rectTransform.sizeDelta = new Vector2(60f, 60f);
             crosshair.SetActive(false);
 
             // Role-specific action roots (stretched full-screen so corner anchors work)
             var mobileRoot = CreateFullScreenRect(canvasGo.transform, "MobileControls");
-            BuildMobileControls(mobileRoot.transform, hud);
+            BuildMobileControls(mobileRoot.transform, hud, roundedSprite, circleSprite);
             mobileRoot.SetActive(false);
 
             var humanRoot = CreateFullScreenRect(canvasGo.transform, "HumanControls");
-            Button shootBtn = CreateButton(humanRoot.transform, "ShootButton", new Vector2(-130f, 130f), new Vector2(1f, 0f), new Vector2(160f, 160f), "SHOOT");
-            shootBtn.GetComponent<Image>().color = new Color(0.85f, 0.22f, 0.22f, 0.78f);
+            Button shootBtn = CreateModernButton(humanRoot.transform, "ShootButton", new Vector2(-120f, 130f), new Vector2(1f, 0f), new Vector2(150f, 150f), "SHOOT", new Color(0.88f, 0.22f, 0.24f, 0.88f), Color.white, circleSprite, isCircle: true);
             shootBtn.gameObject.AddComponent<MobileFireButton>();
 
-            Button aimBtn = CreateButton(humanRoot.transform, "AimButton", new Vector2(-130f, 270f), new Vector2(1f, 0f), new Vector2(130f, 80f), "SCOPE");
-            aimBtn.GetComponent<Image>().color = new Color(0.18f, 0.42f, 0.75f, 0.82f);
-            aimBtn.GetComponentInChildren<TMP_Text>().color = Color.white;
+            Button aimBtn = CreateModernButton(humanRoot.transform, "AimButton", new Vector2(-120f, 260f), new Vector2(1f, 0f), new Vector2(132f, 64f), "SCOPE", new Color(0.14f, 0.45f, 0.82f, 0.88f), Color.white, roundedSprite);
             UnityEventTools.AddPersistentListener(aimBtn.onClick, hud.OnAimButtonClicked);
             humanRoot.SetActive(false);
 
             var noteUserRoot = CreateFullScreenRect(canvasGo.transform, "NoteUserControls");
-            Button openNotebookBtn = CreateButton(noteUserRoot.transform, "OpenNotebookButton", new Vector2(-150f, 130f), new Vector2(1f, 0f), new Vector2(210f, 90f), "NOTEBOOK (N)");
-            openNotebookBtn.GetComponent<Image>().color = new Color(0.18f, 0.18f, 0.22f, 0.85f);
-            openNotebookBtn.GetComponentInChildren<TMP_Text>().color = Color.white;
+            Button openNotebookBtn = CreateModernButton(noteUserRoot.transform, "OpenNotebookButton", new Vector2(-145f, 130f), new Vector2(1f, 0f), new Vector2(216f, 84f), "NOTEBOOK (N)", new Color(0.10f, 0.11f, 0.14f, 0.92f), new Color(0.98f, 0.35f, 0.35f, 1f), roundedSprite);
             UnityEventTools.AddPersistentListener(openNotebookBtn.onClick, hud.OnNotebookButtonClicked);
             noteUserRoot.SetActive(false);
 
@@ -581,8 +584,8 @@ namespace DeathNoteBR.Editor
             heartbeatGo.GetComponent<Image>().color = new Color(0.8f, 0f, 0f, 0.28f);
             heartbeatGo.SetActive(false);
 
-            // Notebook Parchment Keyboard Panel
-            NotebookUI notebookUI = BuildNotebookPanel(canvasGo.transform);
+            // Modern Dark Death Note Keyboard Panel
+            NotebookUI notebookUI = BuildNotebookPanel(canvasGo.transform, roundedSprite);
 
             SetSerializedObjectRef(hud, "humanControlsRoot", humanRoot);
             SetSerializedObjectRef(hud, "noteUserControlsRoot", noteUserRoot);
@@ -604,7 +607,7 @@ namespace DeathNoteBR.Editor
             return go;
         }
 
-        private static void BuildMobileControls(Transform parent, GameHUDController hud)
+        private static void BuildMobileControls(Transform parent, GameHUDController hud, Sprite roundedSprite, Sprite circleSprite)
         {
             // Right-half invisible touch look pad (placed first so buttons sit on top)
             var lookPad = new GameObject("LookPad", typeof(RectTransform), typeof(Image), typeof(MobileLookPad));
@@ -615,52 +618,65 @@ namespace DeathNoteBR.Editor
             lpRect.sizeDelta = Vector2.zero;
             lookPad.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.001f);
 
-            // Bottom-left Virtual Joystick
+            // Bottom-left Circular Virtual Joystick
             var joyBg = new GameObject("JoystickBG", typeof(RectTransform), typeof(Image));
             joyBg.transform.SetParent(parent, false);
             var bgRect = joyBg.GetComponent<RectTransform>();
             bgRect.anchorMin = new Vector2(0f, 0f);
             bgRect.anchorMax = new Vector2(0f, 0f);
-            bgRect.anchoredPosition = new Vector2(160f, 190f);
-            bgRect.sizeDelta = new Vector2(180f, 180f);
-            joyBg.GetComponent<Image>().color = new Color(0.1f, 0.12f, 0.16f, 0.45f);
+            bgRect.anchoredPosition = new Vector2(150f, 195f);
+            bgRect.sizeDelta = new Vector2(172f, 172f);
+            var bgImg = joyBg.GetComponent<Image>();
+            bgImg.sprite = circleSprite;
+            bgImg.color = new Color(0.08f, 0.11f, 0.16f, 0.55f);
 
             var knob = new GameObject("JoystickKnob", typeof(RectTransform), typeof(Image));
             knob.transform.SetParent(joyBg.transform, false);
             var knobRect = knob.GetComponent<RectTransform>();
             knobRect.anchorMin = new Vector2(0.5f, 0.5f);
             knobRect.anchorMax = new Vector2(0.5f, 0.5f);
-            knobRect.sizeDelta = new Vector2(76f, 76f);
-            knob.GetComponent<Image>().color = new Color(0.92f, 0.94f, 0.98f, 0.72f);
+            knobRect.sizeDelta = new Vector2(68f, 68f);
+            var knobImg = knob.GetComponent<Image>();
+            knobImg.sprite = circleSprite;
+            knobImg.color = new Color(0.92f, 0.96f, 1f, 0.82f);
 
             var joystick = joyBg.AddComponent<MobileJoystick>();
             SetSerializedObjectRef(joystick, "knob", knobRect);
 
             // Crouch Button (bottom-right, left of Shoot/Notebook)
-            Button crouchBtn = CreateButton(parent, "CrouchButton", new Vector2(-310f, 110f), new Vector2(1f, 0f), new Vector2(130f, 80f), "CROUCH");
-            crouchBtn.GetComponent<Image>().color = new Color(0.16f, 0.20f, 0.26f, 0.78f);
-            crouchBtn.GetComponentInChildren<TMP_Text>().color = Color.white;
+            Button crouchBtn = CreateModernButton(parent, "CrouchButton", new Vector2(-290f, 110f), new Vector2(1f, 0f), new Vector2(126f, 64f), "CROUCH", new Color(0.14f, 0.18f, 0.25f, 0.85f), Color.white, roundedSprite);
             UnityEventTools.AddPersistentListener(crouchBtn.onClick, hud.OnCrouchButtonClicked);
         }
 
-        private static NotebookUI BuildNotebookPanel(Transform parent)
+        private static NotebookUI BuildNotebookPanel(Transform parent, Sprite roundedSprite)
         {
             var panel = new GameObject("NotebookPanel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(parent, false);
             var rect = panel.GetComponent<RectTransform>();
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(900f, 520f);
-            panel.GetComponent<Image>().color = new Color(0.86f, 0.80f, 0.66f, 0.96f);
+            rect.sizeDelta = new Vector2(920f, 540f);
+            var panelImg = panel.GetComponent<Image>();
+            panelImg.sprite = roundedSprite;
+            panelImg.type = Image.Type.Sliced;
+            panelImg.color = new Color(0.08f, 0.08f, 0.10f, 0.96f);
+
+            CreateAccentBar(panel.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 5f), new Color(0.85f, 0.16f, 0.20f, 1f), isTopBar: true);
 
             var notebookUI = panel.AddComponent<NotebookUI>();
 
-            TMP_Text entryText = CreateTMP(panel.transform, "EnteredNameText", new Vector2(0f, 190f), new Vector2(0.5f, 0.5f), "", 44);
-            entryText.color = Color.black;
+            TMP_Text headerText = CreateTMP(panel.transform, "HeaderText", new Vector2(0f, 232f), new Vector2(0.5f, 0.5f), "DEATH NOTE", 24);
+            headerText.color = new Color(0.88f, 0.20f, 0.24f);
+            headerText.fontStyle = FontStyles.Bold;
+            headerText.alignment = TextAlignmentOptions.Center;
+
+            TMP_Text entryText = CreateTMP(panel.transform, "EnteredNameText", new Vector2(0f, 184f), new Vector2(0.5f, 0.5f), "", 44);
+            entryText.color = Color.white;
+            entryText.fontStyle = FontStyles.Bold;
             entryText.alignment = TextAlignmentOptions.Center;
 
-            TMP_Text feedbackText = CreateTMP(panel.transform, "FeedbackText", new Vector2(0f, 140f), new Vector2(0.5f, 0.5f), "", 24);
-            feedbackText.color = new Color(0.5f, 0.1f, 0.1f);
+            TMP_Text feedbackText = CreateTMP(panel.transform, "FeedbackText", new Vector2(0f, 134f), new Vector2(0.5f, 0.5f), "", 22);
+            feedbackText.color = new Color(0.95f, 0.72f, 0.35f);
             feedbackText.alignment = TextAlignmentOptions.Center;
 
             SetSerializedObjectRef(notebookUI, "panelRoot", panel);
@@ -672,19 +688,19 @@ namespace DeathNoteBR.Editor
             {
                 string row = rows[r];
                 float startX = -(row.Length - 1) * 40f;
-                float y = 60f - r * 75f;
+                float y = 52f - r * 72f;
                 for (int c = 0; c < row.Length; c++)
                 {
                     string letter = row[c].ToString();
-                    Button key = CreateButton(panel.transform, $"Key_{letter}", new Vector2(startX + c * 80f, y), new Vector2(0.5f, 0.5f), new Vector2(68f, 60f), letter);
+                    Button key = CreateModernButton(panel.transform, $"Key_{letter}", new Vector2(startX + c * 80f, y), new Vector2(0.5f, 0.5f), new Vector2(68f, 58f), letter, new Color(0.16f, 0.18f, 0.23f, 0.95f), Color.white, roundedSprite);
                     UnityEventTools.AddStringPersistentListener(key.onClick, notebookUI.PressLetter, letter);
                 }
             }
 
-            Button backBtn = CreateButton(panel.transform, "BackspaceButton", new Vector2(-240f, -180f), new Vector2(0.5f, 0.5f), new Vector2(140f, 60f), "Back");
-            Button clearBtn = CreateButton(panel.transform, "ClearButton", new Vector2(-80f, -180f), new Vector2(0.5f, 0.5f), new Vector2(140f, 60f), "Clear");
-            Button submitBtn = CreateButton(panel.transform, "SubmitButton", new Vector2(100f, -180f), new Vector2(0.5f, 0.5f), new Vector2(180f, 60f), "WRITE");
-            Button closeBtn = CreateButton(panel.transform, "CloseButton", new Vector2(280f, -180f), new Vector2(0.5f, 0.5f), new Vector2(140f, 60f), "Close");
+            Button backBtn = CreateModernButton(panel.transform, "BackspaceButton", new Vector2(-240f, -190f), new Vector2(0.5f, 0.5f), new Vector2(140f, 58f), "BACK", new Color(0.20f, 0.22f, 0.28f, 0.95f), Color.white, roundedSprite);
+            Button clearBtn = CreateModernButton(panel.transform, "ClearButton", new Vector2(-80f, -190f), new Vector2(0.5f, 0.5f), new Vector2(140f, 58f), "CLEAR", new Color(0.20f, 0.22f, 0.28f, 0.95f), Color.white, roundedSprite);
+            Button submitBtn = CreateModernButton(panel.transform, "SubmitButton", new Vector2(100f, -190f), new Vector2(0.5f, 0.5f), new Vector2(180f, 58f), "WRITE", new Color(0.82f, 0.16f, 0.20f, 0.98f), Color.white, roundedSprite);
+            Button closeBtn = CreateModernButton(panel.transform, "CloseButton", new Vector2(280f, -190f), new Vector2(0.5f, 0.5f), new Vector2(140f, 58f), "CLOSE", new Color(0.16f, 0.18f, 0.22f, 0.95f), new Color(0.8f, 0.84f, 0.9f), roundedSprite);
 
             UnityEventTools.AddPersistentListener(backBtn.onClick, notebookUI.PressBackspace);
             UnityEventTools.AddPersistentListener(clearBtn.onClick, notebookUI.PressClear);
@@ -695,7 +711,7 @@ namespace DeathNoteBR.Editor
             return notebookUI;
         }
 
-        private static void CreateHudPanel(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, Color color)
+        private static GameObject CreateHudPanel(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, Color color, Sprite sprite = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
@@ -706,8 +722,101 @@ namespace DeathNoteBR.Editor
             rect.anchoredPosition = pos;
             rect.sizeDelta = size;
             var img = go.GetComponent<Image>();
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                img.type = Image.Type.Sliced;
+            }
             img.color = color;
             img.raycastTarget = false;
+            return go;
+        }
+
+        private static void CreateAccentBar(Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 sizeDelta, Color color, bool isTopBar = false)
+        {
+            var bar = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(parent, false);
+            var rect = bar.GetComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = isTopBar ? new Vector2(0.5f, 1f) : new Vector2(0f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = sizeDelta;
+            var img = bar.GetComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+        }
+
+        private static Button CreateModernButton(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, string label, Color bgColor, Color textColor, Sprite sprite, bool isCircle = false)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+
+            var img = go.GetComponent<Image>();
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                img.type = isCircle ? Image.Type.Simple : Image.Type.Sliced;
+            }
+            img.color = bgColor;
+
+            var tmp = CreateTMP(go.transform, "Label", Vector2.zero, new Vector2(0.5f, 0.5f), label, 22);
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color = textColor;
+            tmp.rectTransform.sizeDelta = size;
+            tmp.raycastTarget = false;
+
+            return go.GetComponent<Button>();
+        }
+
+        private static Sprite GetOrCreateUISprite(string name, int size, int radius, bool isCircle)
+        {
+            EnsureFolder("Assets/_Project/Art/UI");
+            string path = $"Assets/_Project/Art/UI/{name}.png";
+            Sprite existing = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (existing != null) return existing;
+
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float alpha;
+                    if (isCircle)
+                    {
+                        float dist = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half));
+                        alpha = Mathf.Clamp01(half - dist + 0.5f);
+                    }
+                    else
+                    {
+                        float dx = Mathf.Max(0f, Mathf.Abs(x - half) - (half - radius));
+                        float dy = Mathf.Max(0f, Mathf.Abs(y - half) - (half - radius));
+                        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                        alpha = Mathf.Clamp01(radius - dist + 0.5f);
+                    }
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteBorder = isCircle ? Vector4.zero : new Vector4(radius, radius, radius, radius);
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static TMP_Text CreateTMP(Transform parent, string name, Vector2 pos, Vector2 anchor, string text, float size)
@@ -726,24 +835,6 @@ namespace DeathNoteBR.Editor
             tmp.fontSize = size;
             tmp.color = Color.white;
             return tmp;
-        }
-
-        private static Button CreateButton(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, string label)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            var rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-
-            var tmp = CreateTMP(go.transform, "Label", Vector2.zero, new Vector2(0.5f, 0.5f), label, 24);
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.black;
-            tmp.rectTransform.sizeDelta = size;
-
-            return go.GetComponent<Button>();
         }
 
         private static void SetSerializedObjectRef(Object target, string propertyName, Object value)
