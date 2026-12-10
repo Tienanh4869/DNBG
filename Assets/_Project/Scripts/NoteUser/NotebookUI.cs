@@ -167,7 +167,7 @@ namespace DeathNoteBR.NoteUser
         private void Update()
         {
             if (_quillWriteTimer > 0f) _quillWriteTimer -= Time.deltaTime;
-            _bookOpenAnim = Mathf.MoveTowards(_bookOpenAnim, _isOpen ? 1f : 0f, Time.deltaTime * 3.2f);
+            _bookOpenAnim = Mathf.MoveTowards(_bookOpenAnim, _isOpen ? 1f : 0f, Time.deltaTime * 2.4f);
             if (!_isOpen) return;
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
@@ -260,45 +260,54 @@ namespace DeathNoteBR.NoteUser
             if (_bookFrameTex == null) _bookFrameTex = CreateGothicBookFrameTexture();
             if (_closedCoverTex == null) _closedCoverTex = CreateClosedCoverTexture();
 
-            float fullW = Mathf.Min(920f, Screen.width * 0.90f);
-            float fullH = 380f;
+            float maxW = Mathf.Min(920f, Screen.width * 0.90f);
+            float maxH = Mathf.Min(460f, Screen.height * 0.54f);
             float openT = Mathf.SmoothStep(0f, 1f, _bookOpenAnim);
-            float bookX = (Screen.width - fullW) * 0.5f;
-            float bookY = Mathf.Max(8f, Screen.height * 0.03f);
+
+            // Compute exact aspect-fitted rectangle so content always stays inside the book pages
+            Texture2D activeTex = openT < 0.95f
+                ? ((_bookAnimFrames != null && _bookAnimFrames[Mathf.Clamp(_isOpen ? Mathf.FloorToInt(openT * 7f) : 7, 0, 7)] != null)
+                    ? _bookAnimFrames[Mathf.Clamp(_isOpen ? Mathf.FloorToInt(openT * 7f) : 7, 0, 7)]
+                    : _closedCoverTex)
+                : _bookFrameTex;
+
+            float texAspect = (activeTex != null && activeTex.height > 0) ? (float)activeTex.width / activeTex.height : 1.77f;
+            float drawW = maxW;
+            float drawH = drawW / texAspect;
+            if (drawH > maxH)
+            {
+                drawH = maxH;
+                drawW = drawH * texAspect;
+            }
+
+            float scale = Mathf.Lerp(0.86f, 1f, openT);
+            drawW *= scale;
+            drawH *= scale;
+            float bookX = (Screen.width - drawW) * 0.5f;
+            float bookY = Mathf.Max(8f, Screen.height * 0.03f) + (1f - openT) * 18f;
+            Rect bookRect = new Rect(bookX, bookY, drawW, drawH);
 
             Color prev = GUI.color;
 
-            // Play 8-frame sprite sheet while opening/closing
+            // Subtle dark-crimson aura during open/close transition
+            if (openT > 0.05f && openT < 0.95f)
+            {
+                GUI.color = new Color(0.55f, 0.10f, 0.22f, 0.28f * Mathf.Sin(openT * Mathf.PI));
+                GUI.DrawTexture(new Rect(bookX - 16f, bookY - 12f, drawW + 32f, drawH + 24f), Texture2D.whiteTexture);
+            }
+
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(openT * 1.4f));
+            GUI.DrawTexture(bookRect, activeTex, ScaleMode.StretchToFill);
+
             if (openT < 0.95f)
             {
-                int frameIdx = _isOpen
-                    ? Mathf.Clamp(Mathf.FloorToInt(openT * 7f), 0, 6)
-                    : 7;
-                Texture2D animTex = (_bookAnimFrames != null && _bookAnimFrames[frameIdx] != null)
-                    ? _bookAnimFrames[frameIdx]
-                    : _closedCoverTex;
-                GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(bookX, bookY, fullW, fullH), animTex, ScaleMode.ScaleToFit);
                 GUI.color = prev;
                 return;
             }
 
-            float bookW = fullW;
-            float bookH = fullH;
-
-            GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _bookFrameTex, ScaleMode.ScaleToFit);
-
-            // Inner page rects aligned inside the pixel-art book frame
-            float padX = bookW * 0.065f;
-            float padTop = bookH * 0.145f;
-            float padBot = bookH * 0.125f;
-            float innerW = bookW - padX * 2f;
-            float pageH = bookH - padTop - padBot;
-            float halfW = innerW * 0.5f - 8f;
-
-            Rect leftPage = new Rect(bookX + padX, bookY + padTop, halfW, pageH);
-            Rect rightPage = new Rect(bookX + padX + halfW + 16f, bookY + padTop, halfW, pageH);
+            // Inner page rects strictly mapped to BookOpen.png's left & right parchment pages
+            Rect leftPage = new Rect(bookX + drawW * 0.145f, bookY + drawH * 0.13f, drawW * 0.330f, drawH * 0.72f);
+            Rect rightPage = new Rect(bookX + drawW * 0.525f, bookY + drawH * 0.13f, drawW * 0.330f, drawH * 0.72f);
 
             // Right Page (Live Ink Drawing Canvas)
             GUI.DrawTexture(rightPage, _inkCanvasTex);
