@@ -495,9 +495,12 @@ namespace DeathNoteBR.Editor
 
             var hud = canvasGo.AddComponent<GameHUDController>();
 
-            // Clean watermark-free Modern Dark Glass HUD cards
+            // Clean watermark-free Modern Dark Glass HUD cards + Kenney CC0 UI Icons
             Sprite roundedSprite = GetOrCreateUISprite("RoundedPanel", 64, 14, isCircle: false);
             Sprite circleSprite = GetOrCreateUISprite("CircleUI", 128, 0, isCircle: true);
+            Sprite kenneyTarget = LoadKenneySprite("IconTarget");
+            Sprite kenneyCrouch = LoadKenneySprite("IconCrouch");
+            Sprite kenneyBook = LoadKenneySprite("IconBook");
 
             GameObject roleCard = CreateHudPanel(canvasGo.transform, "TopLeftRolePanel", new Vector2(24f, -18f), new Vector2(0f, 1f), new Vector2(540f, 94f), new Color(0.06f, 0.08f, 0.12f, 0.84f), roundedSprite);
             CreateAccentBar(roleCard.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(5f, 0f), new Color(0.90f, 0.22f, 0.26f, 1f));
@@ -562,11 +565,12 @@ namespace DeathNoteBR.Editor
 
             // Role-specific action roots (stretched full-screen so corner anchors work)
             var mobileRoot = CreateFullScreenRect(canvasGo.transform, "MobileControls");
-            BuildMobileControls(mobileRoot.transform, hud, roundedSprite, circleSprite);
+            BuildMobileControls(mobileRoot.transform, hud, roundedSprite, circleSprite, kenneyCrouch);
             mobileRoot.SetActive(false);
 
             var humanRoot = CreateFullScreenRect(canvasGo.transform, "HumanControls");
             Button shootBtn = CreateModernButton(humanRoot.transform, "ShootButton", new Vector2(-120f, 130f), new Vector2(1f, 0f), new Vector2(150f, 150f), "SHOOT", new Color(0.88f, 0.22f, 0.24f, 0.88f), Color.white, circleSprite, isCircle: true);
+            AddButtonIcon(shootBtn.transform, kenneyTarget, new Vector2(0f, 22f), new Vector2(46f, 46f));
             shootBtn.gameObject.AddComponent<MobileFireButton>();
 
             Button aimBtn = CreateModernButton(humanRoot.transform, "AimButton", new Vector2(-120f, 260f), new Vector2(1f, 0f), new Vector2(132f, 64f), "SCOPE", new Color(0.14f, 0.45f, 0.82f, 0.88f), Color.white, roundedSprite);
@@ -575,6 +579,7 @@ namespace DeathNoteBR.Editor
 
             var noteUserRoot = CreateFullScreenRect(canvasGo.transform, "NoteUserControls");
             Button openNotebookBtn = CreateModernButton(noteUserRoot.transform, "OpenNotebookButton", new Vector2(-145f, 130f), new Vector2(1f, 0f), new Vector2(216f, 84f), "NOTEBOOK (N)", new Color(0.10f, 0.11f, 0.14f, 0.92f), new Color(0.98f, 0.35f, 0.35f, 1f), roundedSprite);
+            AddButtonIcon(openNotebookBtn.transform, kenneyBook, new Vector2(-72f, 0f), new Vector2(36f, 36f));
             UnityEventTools.AddPersistentListener(openNotebookBtn.onClick, hud.OnNotebookButtonClicked);
             noteUserRoot.SetActive(false);
 
@@ -611,7 +616,7 @@ namespace DeathNoteBR.Editor
             return go;
         }
 
-        private static void BuildMobileControls(Transform parent, GameHUDController hud, Sprite roundedSprite, Sprite circleSprite)
+        private static void BuildMobileControls(Transform parent, GameHUDController hud, Sprite roundedSprite, Sprite circleSprite, Sprite crouchIcon)
         {
             // Right-half invisible touch look pad (placed first so buttons sit on top)
             var lookPad = new GameObject("LookPad", typeof(RectTransform), typeof(Image), typeof(MobileLookPad));
@@ -649,6 +654,7 @@ namespace DeathNoteBR.Editor
 
             // Crouch Button (bottom-right, left of Shoot/Notebook)
             Button crouchBtn = CreateModernButton(parent, "CrouchButton", new Vector2(-290f, 110f), new Vector2(1f, 0f), new Vector2(126f, 64f), "CROUCH", new Color(0.14f, 0.18f, 0.25f, 0.85f), Color.white, roundedSprite);
+            AddButtonIcon(crouchBtn.transform, crouchIcon, new Vector2(-42f, 0f), new Vector2(26f, 26f));
             UnityEventTools.AddPersistentListener(crouchBtn.onClick, hud.OnCrouchButtonClicked);
         }
 
@@ -714,6 +720,36 @@ namespace DeathNoteBR.Editor
 
             panel.SetActive(false);
             return notebookUI;
+        }
+
+        private static Sprite LoadKenneySprite(string name)
+        {
+            string path = $"Assets/_Project/Art/UI/Kenney/{name}.png";
+            if (!File.Exists(path)) return null;
+            AssetDatabase.ImportAsset(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static void AddButtonIcon(Transform parent, Sprite icon, Vector2 offset, Vector2 size)
+        {
+            if (icon == null) return;
+            var go = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = offset;
+            rect.sizeDelta = size;
+            var img = go.GetComponent<Image>();
+            img.sprite = icon;
+            img.color = Color.white;
+            img.raycastTarget = false;
         }
 
         private static GameObject CreateHudPanel(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, Color color, Sprite sprite = null)
