@@ -28,9 +28,11 @@ namespace DeathNoteBR.NoteUser
         private Texture2D _inkCanvasTex;
         private Texture2D _quillTex;
         private Texture2D _bookFrameTex;
+        private Texture2D _closedCoverTex;
         private Vector2? _lastDrawPx;
         private Vector2 _lastQuillPos;
         private float _quillWriteTimer;
+        private float _bookOpenAnim; // 0 = closed, 1 = fully open
         private readonly List<string> _writtenHistory = new();
         private string _lastFeedback = string.Empty;
 
@@ -163,6 +165,7 @@ namespace DeathNoteBR.NoteUser
         private void Update()
         {
             if (_quillWriteTimer > 0f) _quillWriteTimer -= Time.deltaTime;
+            _bookOpenAnim = Mathf.MoveTowards(_bookOpenAnim, _isOpen ? 1f : 0f, Time.deltaTime * 3.2f);
             if (!_isOpen) return;
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
@@ -232,7 +235,7 @@ namespace DeathNoteBR.NoteUser
 
         private void OnGUI()
         {
-            if (!_isOpen)
+            if (!_isOpen && _bookOpenAnim <= 0.01f)
             {
                 _lastDrawPx = null;
                 return;
@@ -240,17 +243,44 @@ namespace DeathNoteBR.NoteUser
 
             EnsureInkCanvas();
             if (_bookFrameTex == null) _bookFrameTex = CreateGothicBookFrameTexture();
+            if (_closedCoverTex == null) _closedCoverTex = CreateClosedCoverTexture();
 
-            float bookW = Mathf.Min(880f, Screen.width * 0.88f);
-            float bookH = 340f;
+            float fullW = Mathf.Min(880f, Screen.width * 0.88f);
+            float fullH = 340f;
+            float openT = Mathf.SmoothStep(0f, 1f, _bookOpenAnim);
+
+            // Animate width from closed single-cover (48%) -> full open spread (100%)
+            float bookW = Mathf.Lerp(fullW * 0.48f, fullW, openT);
+            float bookH = Mathf.Lerp(fullH * 0.92f, fullH, openT);
             float bookX = (Screen.width - bookW) * 0.5f;
-            float bookY = Mathf.Max(10f, Screen.height * 0.04f);
+            float bookY = Mathf.Max(10f, Screen.height * 0.04f) + (1f - openT) * 24f;
 
             Color prev = GUI.color;
 
-            // Pixel-art Death Note book frame (cover, layered pages, top tabs, right ribbons, bottom ribbon)
+            // Subtle dark-crimson/purple aura behind book while opening/closing
+            if (openT > 0.05f && openT < 0.98f)
+            {
+                GUI.color = new Color(0.55f, 0.12f, 0.28f, 0.35f * Mathf.Sin(openT * Mathf.PI));
+                GUI.DrawTexture(new Rect(bookX - 18f, bookY - 14f, bookW + 36f, bookH + 28f), Texture2D.whiteTexture);
+            }
+
+            // Phase 1 (openT < 0.35): Closed / Lifting Death Note Cover; Phase 2: Spreading & Fully Open
+            if (openT < 0.35f)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _closedCoverTex);
+                GUI.color = prev;
+                return;
+            }
+
             GUI.color = Color.white;
             GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _bookFrameTex);
+
+            if (openT < 0.85f)
+            {
+                GUI.color = prev;
+                return;
+            }
 
             // Inner page rects aligned inside the pixel-art book frame
             float padX = bookW * 0.065f;
@@ -395,6 +425,25 @@ namespace DeathNoteBR.NoteUser
             DrawPixRect(tex, cx - 5, cy - 3, 10, 8, new Color(0.78f, 0.78f, 0.80f));
             DrawPixRect(tex, cx - 3, cy, 2, 2, outline);
             DrawPixRect(tex, cx + 1, cy, 2, 2, outline);
+        }
+
+        private static Texture2D CreateClosedCoverTexture()
+        {
+            const int w = 256, h = 320;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            Color outline = new Color(0.05f, 0.04f, 0.05f, 1f);
+            Color leather = new Color(0.12f, 0.11f, 0.13f, 1f);
+            Color spine = new Color(0.18f, 0.16f, 0.19f, 1f);
+            Color metal = new Color(0.46f, 0.47f, 0.50f, 1f);
+            Color metalDark = new Color(0.24f, 0.25f, 0.28f, 1f);
+
+            DrawPixRect(tex, 0, 0, w, h, outline);
+            DrawPixRect(tex, 4, 4, w - 8, h - 8, leather);
+            DrawPixRect(tex, 6, 6, 26, h - 12, spine);
+            DrawCornerBracket(tex, w - 42, h - 42, 36, 36, metal, metalDark, outline);
+            DrawCornerBracket(tex, w - 42, 6, 36, 36, metal, metalDark, outline);
+            tex.Apply();
+            return tex;
         }
 
         private static void DrawPixRect(Texture2D tex, int x0, int y0, int rw, int rh, Color c)
