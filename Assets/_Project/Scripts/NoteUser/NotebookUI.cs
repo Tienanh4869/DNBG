@@ -260,8 +260,8 @@ namespace DeathNoteBR.NoteUser
             if (_bookFrameTex == null) _bookFrameTex = CreateGothicBookFrameTexture();
             if (_closedCoverTex == null) _closedCoverTex = CreateClosedCoverTexture();
 
-            float maxW = Mathf.Min(920f, Screen.width * 0.90f);
-            float maxH = Mathf.Min(460f, Screen.height * 0.54f);
+            float maxW = Mathf.Min(780f, Screen.width * 0.82f);
+            float maxH = Mathf.Min(330f, Screen.height * 0.42f);
             float openT = Mathf.SmoothStep(0f, 1f, _bookOpenAnim);
 
             // Compute exact aspect-fitted rectangle so content always stays inside the book pages
@@ -331,26 +331,26 @@ namespace DeathNoteBR.NoteUser
             }
 
             // Left Page Text: Death Note Rules & Written Names on Cream Parchment
-            var ruleTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 17, fontStyle = FontStyle.Bold };
+            var ruleTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 15, fontStyle = FontStyle.Bold };
             ruleTitle.normal.textColor = new Color(0.14f, 0.10f, 0.08f);
-            GUI.Label(new Rect(leftPage.x + 8f, leftPage.y + 8f, leftPage.width - 16f, 26f), "DEATH NOTE — RULES", ruleTitle);
+            GUI.Label(new Rect(leftPage.x + 6f, leftPage.y + 4f, leftPage.width - 12f, 22f), "DEATH NOTE", ruleTitle);
 
-            var ruleBody = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
+            var ruleBody = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
             ruleBody.normal.textColor = new Color(0.24f, 0.19f, 0.15f);
-            GUI.Label(new Rect(leftPage.x + 12f, leftPage.y + 38f, leftPage.width - 24f, 84f),
-                "1. The human whose name is written in this note shall die.\n2. Draw or type their alias on the right page and press WRITE.", ruleBody);
+            GUI.Label(new Rect(leftPage.x + 10f, leftPage.y + 28f, leftPage.width - 20f, 72f),
+                "1. The human whose name is written shall die.\n2. Draw or type their alias on the right page.", ruleBody);
 
-            GUI.Label(new Rect(leftPage.x + 12f, leftPage.y + 124f, leftPage.width - 24f, 24f), "WRITTEN NAMES:", ruleTitle);
+            GUI.Label(new Rect(leftPage.x + 10f, leftPage.y + 102f, leftPage.width - 20f, 22f), "WRITTEN NAMES:", ruleTitle);
             string historyText = _writtenHistory.Count > 0 ? string.Join(", ", _writtenHistory) : "(None yet)";
-            GUI.Label(new Rect(leftPage.x + 12f, leftPage.y + 150f, leftPage.width - 24f, 80f), historyText, ruleBody);
+            GUI.Label(new Rect(leftPage.x + 10f, leftPage.y + 126f, leftPage.width - 20f, 70f), historyText, ruleBody);
 
             // Right Page Overlay: Current Typed Alias + Clear Ink Button
-            var inkTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 24, fontStyle = FontStyle.Bold };
+            var inkTitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
             inkTitle.normal.textColor = new Color(0.08f, 0.08f, 0.10f);
-            GUI.Label(new Rect(rightPage.x + 10f, rightPage.y + 6f, rightPage.width - 20f, 34f),
-                string.IsNullOrEmpty(_currentBuffer) ? "(Draw or Type Alias)" : _currentBuffer, inkTitle);
+            GUI.Label(new Rect(rightPage.x + 8f, rightPage.y + 4f, rightPage.width - 16f, 28f),
+                string.IsNullOrEmpty(_currentBuffer) ? "TYPE OR DRAW ALIAS" : _currentBuffer, inkTitle);
 
-            if (GUI.Button(new Rect(rightPage.xMax - 96f, rightPage.yMax - 32f, 88f, 26f), "Clear Ink"))
+            if (GUI.Button(new Rect(rightPage.xMax - 88f, rightPage.yMax - 28f, 82f, 24f), "Clear Ink"))
             {
                 ClearInkCanvas();
             }
@@ -475,21 +475,21 @@ namespace DeathNoteBR.NoteUser
 
             Vector2 tipPos = isDrawing && _lastQuillPos != Vector2.zero
                 ? _lastQuillPos
-                : new Vector2(rightPage.x + rightPage.width * 0.48f, rightPage.y + 62f);
+                : new Vector2(rightPage.x + rightPage.width * 0.62f, rightPage.y + rightPage.height * 0.68f);
 
             float angle = -28f;
             if (_quillWriteTimer > 0f || isDrawing)
             {
                 float t = Time.time * 22f;
-                tipPos += new Vector2(Mathf.Sin(t) * 14f, Mathf.Cos(t * 1.4f) * 5f);
+                tipPos += new Vector2(Mathf.Sin(t) * 10f, Mathf.Cos(t * 1.4f) * 4f);
                 angle = -28f + Mathf.Sin(t * 1.2f) * 10f;
             }
 
             Matrix4x4 prevMat = GUI.matrix;
             GUIUtility.RotateAroundPivot(angle, tipPos);
             GUI.color = Color.white;
-            // Draw quill so its nib (bottom-left of texture) sits right at tipPos
-            GUI.DrawTexture(new Rect(tipPos.x - 6f, tipPos.y - 128f, 134f, 134f), _quillTex);
+            // Draw compact quill so its nib sits cleanly inside the right page
+            GUI.DrawTexture(new Rect(tipPos.x - 4f, tipPos.y - 88f, 92f, 92f), _quillTex);
             GUI.matrix = prevMat;
         }
 

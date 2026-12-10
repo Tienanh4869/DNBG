@@ -522,10 +522,11 @@ namespace DeathNoteBR.Editor
             TMP_Text bannerText = CreateTMP(canvasGo.transform, "MatchBannerText", new Vector2(0f, -92f), new Vector2(0.5f, 1f), "LOBBY", 28);
             bannerText.fontStyle = FontStyles.Bold;
             bannerText.alignment = TextAlignmentOptions.Center;
-            TMP_Text killFeedText = CreateTMP(canvasGo.transform, "KillFeedText", new Vector2(-24f, -225f), new Vector2(1f, 1f), "", 20);
+            GameObject killFeedCard = CreateHudPanel(canvasGo.transform, "KillFeedPanel", new Vector2(-20f, -220f), new Vector2(1f, 1f), new Vector2(460f, 140f), new Color(0.06f, 0.08f, 0.12f, 0.65f), roundedSprite);
+            TMP_Text killFeedText = CreateTMP(canvasGo.transform, "KillFeedText", new Vector2(-34f, -230f), new Vector2(1f, 1f), "", 18);
             killFeedText.alignment = TextAlignmentOptions.TopRight;
-            killFeedText.color = new Color(0.96f, 0.88f, 0.88f, 1f);
-            killFeedText.rectTransform.sizeDelta = new Vector2(540f, 180f);
+            killFeedText.color = new Color(0.96f, 0.90f, 0.90f, 1f);
+            killFeedText.rectTransform.sizeDelta = new Vector2(432f, 124f);
 
             SetSerializedObjectRef(hud, "roleText", roleText);
             SetSerializedObjectRef(hud, "healthText", healthText);
@@ -656,9 +657,10 @@ namespace DeathNoteBR.Editor
             var panel = new GameObject("NotebookPanel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(parent, false);
             var rect = panel.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(920f, 540f);
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 195f);
+            rect.sizeDelta = new Vector2(880f, 340f);
             var panelImg = panel.GetComponent<Image>();
             panelImg.sprite = roundedSprite;
             panelImg.type = Image.Type.Sliced;
@@ -668,17 +670,17 @@ namespace DeathNoteBR.Editor
 
             var notebookUI = panel.AddComponent<NotebookUI>();
 
-            TMP_Text headerText = CreateTMP(panel.transform, "HeaderText", new Vector2(0f, 232f), new Vector2(0.5f, 0.5f), "DEATH NOTE", 24);
+            TMP_Text headerText = CreateTMP(panel.transform, "HeaderText", new Vector2(0f, 146f), new Vector2(0.5f, 0.5f), "DEATH NOTE", 18);
             headerText.color = new Color(0.88f, 0.20f, 0.24f);
             headerText.fontStyle = FontStyles.Bold;
             headerText.alignment = TextAlignmentOptions.Center;
 
-            TMP_Text entryText = CreateTMP(panel.transform, "EnteredNameText", new Vector2(0f, 184f), new Vector2(0.5f, 0.5f), "", 44);
+            TMP_Text entryText = CreateTMP(panel.transform, "EnteredNameText", new Vector2(0f, 118f), new Vector2(0.5f, 0.5f), "", 30);
             entryText.color = Color.white;
             entryText.fontStyle = FontStyles.Bold;
             entryText.alignment = TextAlignmentOptions.Center;
 
-            TMP_Text feedbackText = CreateTMP(panel.transform, "FeedbackText", new Vector2(0f, 134f), new Vector2(0.5f, 0.5f), "", 22);
+            TMP_Text feedbackText = CreateTMP(panel.transform, "FeedbackText", new Vector2(0f, 90f), new Vector2(0.5f, 0.5f), "", 18);
             feedbackText.color = new Color(0.95f, 0.72f, 0.35f);
             feedbackText.alignment = TextAlignmentOptions.Center;
 
@@ -690,20 +692,20 @@ namespace DeathNoteBR.Editor
             for (int r = 0; r < rows.Length; r++)
             {
                 string row = rows[r];
-                float startX = -(row.Length - 1) * 40f;
-                float y = 52f - r * 72f;
+                float startX = -(row.Length - 1) * 38f;
+                float y = 42f - r * 54f;
                 for (int c = 0; c < row.Length; c++)
                 {
                     string letter = row[c].ToString();
-                    Button key = CreateModernButton(panel.transform, $"Key_{letter}", new Vector2(startX + c * 80f, y), new Vector2(0.5f, 0.5f), new Vector2(68f, 58f), letter, new Color(0.16f, 0.18f, 0.23f, 0.95f), Color.white, roundedSprite);
+                    Button key = CreateModernButton(panel.transform, $"Key_{letter}", new Vector2(startX + c * 76f, y), new Vector2(0.5f, 0.5f), new Vector2(64f, 46f), letter, new Color(0.16f, 0.18f, 0.23f, 0.95f), Color.white, roundedSprite);
                     UnityEventTools.AddStringPersistentListener(key.onClick, notebookUI.PressLetter, letter);
                 }
             }
 
-            Button backBtn = CreateModernButton(panel.transform, "BackspaceButton", new Vector2(-240f, -190f), new Vector2(0.5f, 0.5f), new Vector2(140f, 58f), "BACK", new Color(0.20f, 0.22f, 0.28f, 0.95f), Color.white, roundedSprite);
-            Button clearBtn = CreateModernButton(panel.transform, "ClearButton", new Vector2(-80f, -190f), new Vector2(0.5f, 0.5f), new Vector2(140f, 58f), "CLEAR", new Color(0.20f, 0.22f, 0.28f, 0.95f), Color.white, roundedSprite);
-            Button submitBtn = CreateModernButton(panel.transform, "SubmitButton", new Vector2(100f, -190f), new Vector2(0.5f, 0.5f), new Vector2(180f, 58f), "WRITE", new Color(0.82f, 0.16f, 0.20f, 0.98f), Color.white, roundedSprite);
-            Button closeBtn = CreateModernButton(panel.transform, "CloseButton", new Vector2(280f, -190f), new Vector2(0.5f, 0.5f), new Vector2(140f, 58f), "CLOSE", new Color(0.16f, 0.18f, 0.22f, 0.95f), new Color(0.8f, 0.84f, 0.9f), roundedSprite);
+            Button backBtn = CreateModernButton(panel.transform, "BackspaceButton", new Vector2(-240f, -130f), new Vector2(0.5f, 0.5f), new Vector2(140f, 48f), "BACK", new Color(0.20f, 0.22f, 0.28f, 0.95f), Color.white, roundedSprite);
+            Button clearBtn = CreateModernButton(panel.transform, "ClearButton", new Vector2(-80f, -130f), new Vector2(0.5f, 0.5f), new Vector2(140f, 48f), "CLEAR", new Color(0.20f, 0.22f, 0.28f, 0.95f), Color.white, roundedSprite);
+            Button submitBtn = CreateModernButton(panel.transform, "SubmitButton", new Vector2(100f, -130f), new Vector2(0.5f, 0.5f), new Vector2(180f, 48f), "WRITE", new Color(0.82f, 0.16f, 0.20f, 0.98f), Color.white, roundedSprite);
+            Button closeBtn = CreateModernButton(panel.transform, "CloseButton", new Vector2(280f, -130f), new Vector2(0.5f, 0.5f), new Vector2(140f, 48f), "CLOSE", new Color(0.16f, 0.18f, 0.22f, 0.95f), new Color(0.8f, 0.84f, 0.9f), roundedSprite);
 
             UnityEventTools.AddPersistentListener(backBtn.onClick, notebookUI.PressBackspace);
             UnityEventTools.AddPersistentListener(clearBtn.onClick, notebookUI.PressClear);
