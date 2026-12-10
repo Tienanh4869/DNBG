@@ -260,8 +260,8 @@ namespace DeathNoteBR.NoteUser
             if (_bookFrameTex == null) _bookFrameTex = CreateGothicBookFrameTexture();
             if (_closedCoverTex == null) _closedCoverTex = CreateClosedCoverTexture();
 
-            float maxW = Mathf.Min(780f, Screen.width * 0.82f);
-            float maxH = Mathf.Min(330f, Screen.height * 0.42f);
+            float maxW = Mathf.Min(1080f, Screen.width * 0.94f);
+            float maxH = Mathf.Min(560f, Screen.height * 0.56f);
             float openT = Mathf.SmoothStep(0f, 1f, _bookOpenAnim);
 
             // Compute exact aspect-fitted rectangle so content always stays inside the book pages
