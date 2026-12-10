@@ -611,7 +611,7 @@ namespace DeathNoteBR.Editor
             return go;
         }
 
-        private static void BuildMobileControls(Transform parent, GameHUDController hud, Sprite roundedSprite, Sprite circleSprite, Sprite crouchIconSprite)
+        private static void BuildMobileControls(Transform parent, GameHUDController hud, Sprite roundedSprite, Sprite circleSprite)
         {
             // Right-half invisible touch look pad (placed first so buttons sit on top)
             var lookPad = new GameObject("LookPad", typeof(RectTransform), typeof(Image), typeof(MobileLookPad));
@@ -716,7 +716,7 @@ namespace DeathNoteBR.Editor
             return notebookUI;
         }
 
-        private static GameObject CreateHudPanel(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, Color color, Sprite sprite = null, bool useSimple = false)
+        private static GameObject CreateHudPanel(Transform parent, string name, Vector2 pos, Vector2 anchor, Vector2 size, Color color, Sprite sprite = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
@@ -730,25 +730,11 @@ namespace DeathNoteBR.Editor
             if (sprite != null)
             {
                 img.sprite = sprite;
-                img.type = useSimple ? Image.Type.Simple : Image.Type.Sliced;
+                img.type = Image.Type.Sliced;
             }
             img.color = color;
             img.raycastTarget = false;
             return go;
-        }
-
-        private static Sprite LoadCustomUISprite(string name)
-        {
-            string path = $"Assets/_Project/Art/UI/Custom/{name}.png";
-            if (!File.Exists(path)) return null;
-            AssetDatabase.ImportAsset(path);
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && importer.textureType != TextureImporterType.Sprite)
-            {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.SaveAndReimport();
-            }
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static void CreateAccentBar(Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 sizeDelta, Color color, bool isTopBar = false)
