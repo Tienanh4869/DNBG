@@ -29,6 +29,8 @@ namespace DeathNoteBR.NoteUser
         private Texture2D _quillTex;
         private Texture2D _bookFrameTex;
         private Texture2D _closedCoverTex;
+        private Texture2D[] _bookAnimFrames;
+        private bool _spritesLoaded;
         private Vector2? _lastDrawPx;
         private Vector2 _lastQuillPos;
         private float _quillWriteTimer;
@@ -194,17 +196,29 @@ namespace DeathNoteBR.NoteUser
         public void ClearInkCanvas()
         {
             if (_inkCanvasTex == null) return;
-            Color paper = new Color(0.93f, 0.89f, 0.78f, 1f);
-            Color line = new Color(0.76f, 0.72f, 0.63f, 1f);
             for (int y = 0; y < _inkCanvasTex.height; y++)
             {
-                bool isLine = (y > 20 && y < _inkCanvasTex.height - 20 && y % 28 == 0);
                 for (int x = 0; x < _inkCanvasTex.width; x++)
                 {
-                    _inkCanvasTex.SetPixel(x, y, isLine ? line : paper);
+                    _inkCanvasTex.SetPixel(x, y, Color.clear);
                 }
             }
             _inkCanvasTex.Apply();
+        }
+
+        private void EnsureBookSpritesLoaded()
+        {
+            if (_spritesLoaded) return;
+            _spritesLoaded = true;
+
+            Texture2D openTex = Resources.Load<Texture2D>("DeathNoteUI/BookOpen");
+            if (openTex != null) _bookFrameTex = openTex;
+
+            _bookAnimFrames = new Texture2D[8];
+            for (int i = 0; i < 8; i++)
+            {
+                _bookAnimFrames[i] = Resources.Load<Texture2D>($"DeathNoteUI/BookFrame_{i}");
+            }
         }
 
         private void DrawInkStroke(Vector2 fromPx, Vector2 toPx)
@@ -242,45 +256,38 @@ namespace DeathNoteBR.NoteUser
             }
 
             EnsureInkCanvas();
+            EnsureBookSpritesLoaded();
             if (_bookFrameTex == null) _bookFrameTex = CreateGothicBookFrameTexture();
             if (_closedCoverTex == null) _closedCoverTex = CreateClosedCoverTexture();
 
-            float fullW = Mathf.Min(880f, Screen.width * 0.88f);
-            float fullH = 340f;
+            float fullW = Mathf.Min(920f, Screen.width * 0.90f);
+            float fullH = 380f;
             float openT = Mathf.SmoothStep(0f, 1f, _bookOpenAnim);
-
-            // Animate width from closed single-cover (48%) -> full open spread (100%)
-            float bookW = Mathf.Lerp(fullW * 0.48f, fullW, openT);
-            float bookH = Mathf.Lerp(fullH * 0.92f, fullH, openT);
-            float bookX = (Screen.width - bookW) * 0.5f;
-            float bookY = Mathf.Max(10f, Screen.height * 0.04f) + (1f - openT) * 24f;
+            float bookX = (Screen.width - fullW) * 0.5f;
+            float bookY = Mathf.Max(8f, Screen.height * 0.03f);
 
             Color prev = GUI.color;
 
-            // Subtle dark-crimson/purple aura behind book while opening/closing
-            if (openT > 0.05f && openT < 0.98f)
+            // Play 8-frame sprite sheet while opening/closing
+            if (openT < 0.95f)
             {
-                GUI.color = new Color(0.55f, 0.12f, 0.28f, 0.35f * Mathf.Sin(openT * Mathf.PI));
-                GUI.DrawTexture(new Rect(bookX - 18f, bookY - 14f, bookW + 36f, bookH + 28f), Texture2D.whiteTexture);
-            }
-
-            // Phase 1 (openT < 0.35): Closed / Lifting Death Note Cover; Phase 2: Spreading & Fully Open
-            if (openT < 0.35f)
-            {
+                int frameIdx = _isOpen
+                    ? Mathf.Clamp(Mathf.FloorToInt(openT * 7f), 0, 6)
+                    : 7;
+                Texture2D animTex = (_bookAnimFrames != null && _bookAnimFrames[frameIdx] != null)
+                    ? _bookAnimFrames[frameIdx]
+                    : _closedCoverTex;
                 GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _closedCoverTex);
+                GUI.DrawTexture(new Rect(bookX, bookY, fullW, fullH), animTex, ScaleMode.ScaleToFit);
                 GUI.color = prev;
                 return;
             }
+
+            float bookW = fullW;
+            float bookH = fullH;
 
             GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _bookFrameTex);
-
-            if (openT < 0.85f)
-            {
-                GUI.color = prev;
-                return;
-            }
+            GUI.DrawTexture(new Rect(bookX, bookY, bookW, bookH), _bookFrameTex, ScaleMode.ScaleToFit);
 
             // Inner page rects aligned inside the pixel-art book frame
             float padX = bookW * 0.065f;
