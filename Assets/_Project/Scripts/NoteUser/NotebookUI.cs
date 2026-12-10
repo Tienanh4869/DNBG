@@ -239,7 +239,7 @@ namespace DeathNoteBR.NoteUser
             }
 
             EnsureInkCanvas();
-            if (_bookFrameTex == null) _bookFrameTex = CreatePixelBookFrameTexture();
+            if (_bookFrameTex == null) _bookFrameTex = CreateGothicBookFrameTexture();
 
             float bookW = Mathf.Min(880f, Screen.width * 0.88f);
             float bookH = 340f;
@@ -315,73 +315,86 @@ namespace DeathNoteBR.NoteUser
             GUI.color = prev;
         }
 
-        private static Texture2D CreatePixelBookFrameTexture()
+        private static Texture2D CreateGothicBookFrameTexture()
         {
-            const int w = 256, h = 160;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    tex.SetPixel(x, y, Color.clear);
+            const int w = 512, h = 320;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
 
             Color outline = new Color(0.05f, 0.04f, 0.05f, 1f);
-            Color leather = new Color(0.14f, 0.13f, 0.16f, 1f);
-            Color leatherHi = new Color(0.22f, 0.20f, 0.25f, 1f);
-            Color pageEdge = new Color(0.76f, 0.69f, 0.56f, 1f);
-            Color page = new Color(0.93f, 0.89f, 0.78f, 1f);
-            Color spineShadow = new Color(0.68f, 0.60f, 0.48f, 1f);
+            Color leather = new Color(0.18f, 0.14f, 0.12f, 1f);
+            Color leatherDark = new Color(0.10f, 0.08f, 0.07f, 1f);
+            Color pageEdge = new Color(0.72f, 0.64f, 0.50f, 1f);
+            Color pageBase = new Color(0.92f, 0.86f, 0.72f, 1f);
+            Color lineCol = new Color(0.76f, 0.69f, 0.56f, 1f);
+            Color metal = new Color(0.46f, 0.47f, 0.50f, 1f);
+            Color metalDark = new Color(0.24f, 0.25f, 0.28f, 1f);
 
-            // Top tabs (left side)
-            DrawPixRect(tex, 32, h - 22, 22, 14, outline);
-            DrawPixRect(tex, 33, h - 21, 20, 12, new Color(0.55f, 0.16f, 0.18f));
-            DrawPixRect(tex, 58, h - 20, 22, 12, outline);
-            DrawPixRect(tex, 59, h - 19, 20, 10, new Color(0.28f, 0.24f, 0.22f));
-            DrawPixRect(tex, 84, h - 20, 22, 12, outline);
-            DrawPixRect(tex, 85, h - 19, 20, 10, new Color(0.28f, 0.24f, 0.22f));
-
-            // Right-side 4 colored bookmark ribbons (crimson, blue, green, purple)
-            Color[] ribCols =
+            for (int y = 0; y < h; y++)
             {
-                new(0.76f, 0.18f, 0.20f),
-                new(0.22f, 0.46f, 0.72f),
-                new(0.26f, 0.58f, 0.28f),
-                new(0.52f, 0.24f, 0.60f)
-            };
-            for (int i = 0; i < 4; i++)
-            {
-                int ry = h - 42 - i * 20;
-                DrawPixRect(tex, w - 20, ry, 18, 14, outline);
-                DrawPixRect(tex, w - 19, ry + 1, 15, 12, ribCols[i]);
-                // Swallowtail notch
-                tex.SetPixel(w - 4, ry + 6, Color.clear);
-                tex.SetPixel(w - 4, ry + 7, Color.clear);
-                tex.SetPixel(w - 5, ry + 6, outline);
-                tex.SetPixel(w - 5, ry + 7, outline);
+                for (int x = 0; x < w; x++)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                }
             }
 
-            // Outer black leather cover
-            DrawPixRect(tex, 10, 10, w - 26, h - 26, outline);
-            DrawPixRect(tex, 12, 12, w - 30, h - 30, leather);
-            DrawPixRect(tex, 13, 13, 3, h - 32, leatherHi);
-            DrawPixRect(tex, w - 22, 13, 3, h - 32, leatherHi);
+            // Outer dark weathered leather cover
+            DrawPixRect(tex, 16, 12, w - 32, h - 24, outline);
+            DrawPixRect(tex, 20, 16, w - 40, h - 32, leather);
+            DrawPixRect(tex, 24, 20, 10, h - 40, leatherDark);
+            DrawPixRect(tex, w - 34, 20, 10, h - 40, leatherDark);
 
-            // Layered page edges + cream parchment pages
-            DrawPixRect(tex, 15, 15, w - 36, h - 34, outline);
-            DrawPixRect(tex, 16, 16, w - 38, h - 36, pageEdge);
-            DrawPixRect(tex, 17, 20, w - 40, h - 41, page);
+            // Layered page edges + aged parchment with subtle watercolor staining
+            DrawPixRect(tex, 32, 22, w - 64, h - 44, outline);
+            DrawPixRect(tex, 34, 24, w - 68, h - 48, pageEdge);
+            for (int y = 28; y < h - 26; y++)
+            {
+                bool isLine = (y > 44 && y < h - 44 && y % 18 == 0);
+                for (int x = 38; x < w - 38; x++)
+                {
+                    float stain = Mathf.Sin(x * 0.03f) * Mathf.Cos(y * 0.04f) * 0.035f;
+                    float spineDist = Mathf.Abs(x - w * 0.5f);
+                    float spineShade = spineDist < 22f ? (1f - spineDist / 22f) * 0.22f : 0f;
+                    Color c = isLine ? lineCol : pageBase;
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(c.r + stain - spineShade),
+                        Mathf.Clamp01(c.g + stain - spineShade),
+                        Mathf.Clamp01(c.b + stain - spineShade), 1f));
+                }
+            }
 
-            // Center spine crease + shadow
-            int mid = (17 + (w - 23)) / 2;
-            DrawPixRect(tex, mid - 3, 16, 6, h - 36, spineShadow);
-            DrawPixRect(tex, mid - 1, 16, 2, h - 36, outline);
+            // Center spine crease
+            DrawPixRect(tex, w / 2 - 2, 22, 4, h - 44, outline);
 
-            // Bottom-left crimson bookmark ribbon
-            DrawPixRect(tex, 42, 2, 10, 16, outline);
-            DrawPixRect(tex, 43, 3, 8, 14, new Color(0.76f, 0.16f, 0.18f));
-            tex.SetPixel(46, 3, Color.clear);
-            tex.SetPixel(47, 3, Color.clear);
+            // 4 Ornate Silver/Gunmetal Corner Brackets with Skull motifs
+            DrawCornerBracket(tex, 16, h - 54, 38, 38, metal, metalDark, outline);
+            DrawCornerBracket(tex, w - 54, h - 54, 38, 38, metal, metalDark, outline);
+            DrawCornerBracket(tex, 16, 12, 38, 38, metal, metalDark, outline);
+            DrawCornerBracket(tex, w - 54, 12, 38, 38, metal, metalDark, outline);
+
+            // Curved Black Bookmark Ribbon draping down center spine
+            for (int y = 58; y < h - 26; y++)
+            {
+                float t = (float)(y - 58) / (h - 84);
+                int rx = Mathf.RoundToInt(w * 0.5f + Mathf.Sin(t * Mathf.PI * 1.4f) * 10f);
+                DrawPixRect(tex, rx - 5, y, 10, 2, outline);
+                DrawPixRect(tex, rx - 3, y, 6, 2, new Color(0.14f, 0.14f, 0.16f));
+            }
 
             tex.Apply();
             return tex;
+        }
+
+        private static void DrawCornerBracket(Texture2D tex, int x0, int y0, int bw, int bh, Color metal, Color dark, Color outline)
+        {
+            DrawPixRect(tex, x0, y0, bw, bh, outline);
+            DrawPixRect(tex, x0 + 2, y0 + 2, bw - 4, bh - 4, metal);
+            DrawPixRect(tex, x0 + 5, y0 + 5, bw - 10, bh - 10, dark);
+            // Tiny skull icon inside corner plate
+            int cx = x0 + bw / 2;
+            int cy = y0 + bh / 2;
+            DrawPixRect(tex, cx - 5, cy - 3, 10, 8, new Color(0.78f, 0.78f, 0.80f));
+            DrawPixRect(tex, cx - 3, cy, 2, 2, outline);
+            DrawPixRect(tex, cx + 1, cy, 2, 2, outline);
         }
 
         private static void DrawPixRect(Texture2D tex, int x0, int y0, int rw, int rh, Color c)
