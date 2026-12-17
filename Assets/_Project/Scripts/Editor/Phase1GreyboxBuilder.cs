@@ -391,15 +391,36 @@ namespace DeathNoteBR.Editor
 
         private static void BuildCityMapScene(MatchConfig config, GameObject playerPrefab, GameObject nameplatePrefab)
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            const string industrialMapPath = "Assets/RPG_FPS_game_assets_industrial/Map_v1.unity";
+            UnityEngine.SceneManagement.Scene scene;
+            if (File.Exists(industrialMapPath))
+            {
+                DeathNoteMapArtBuilder.UpgradeIndustrialMaterialsToURP();
+                scene = EditorSceneManager.OpenScene(industrialMapPath, OpenSceneMode.Single);
+                DeathNoteMapArtBuilder.CreatePostProcessVolume(null);
+            }
+            else
+            {
+                scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+                DeathNoteMapArtBuilder.ArenaPalette palFallback = DeathNoteMapArtBuilder.CreateArenaPalette();
+                DeathNoteMapArtBuilder.BuildStylizedArena(palFallback);
+            }
 
-            DeathNoteMapArtBuilder.ArenaPalette pal = DeathNoteMapArtBuilder.CreateArenaPalette();
-            DeathNoteMapArtBuilder.BuildStylizedArena(pal);
+            if (Camera.main == null)
+            {
+                var camGo = new GameObject("Main Camera");
+                camGo.tag = "MainCamera";
+                camGo.AddComponent<Camera>();
+                camGo.AddComponent<AudioListener>();
+                camGo.transform.position = new Vector3(0f, 6f, -18f);
+            }
+
+            Material coverMat = CreateLitMaterial("CoverZoneMat", new Color(0.22f, 0.65f, 0.36f, 0.32f), null, transparent: true);
 
             // CoverZones (Foliage/Smoke near mid & alleys)
-            CreateCoverZone("CoverZone_Center", new Vector3(0f, 1f, 0f), pal.CoverZone);
-            CreateCoverZone("CoverZone_North", new Vector3(-26f, 1f, 20f), pal.CoverZone);
-            CreateCoverZone("CoverZone_South", new Vector3(24f, 1f, -20f), pal.CoverZone);
+            CreateCoverZone("CoverZone_Center", new Vector3(0f, 1f, 0f), coverMat);
+            CreateCoverZone("CoverZone_North", new Vector3(-14f, 1f, 14f), coverMat);
+            CreateCoverZone("CoverZone_South", new Vector3(14f, 1f, -14f), coverMat);
 
             // Spawn Points (10 spread-out positions across 120m x 120m arena)
             var spawnRoot = new GameObject("SpawnPoints");

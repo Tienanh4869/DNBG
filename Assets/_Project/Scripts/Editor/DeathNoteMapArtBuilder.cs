@@ -186,7 +186,7 @@ namespace DeathNoteBR.Editor
             CreatePostProcessVolume(arenaRoot.transform);
         }
 
-        private static void CreatePostProcessVolume(Transform parent)
+        public static void CreatePostProcessVolume(Transform parent)
         {
             const string profilePath = "Assets/_Project/Settings/DeathNotePostProfile.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
@@ -365,7 +365,7 @@ namespace DeathNoteBR.Editor
             return instance;
         }
 
-        private static void UpgradeIndustrialMaterialsToURP()
+        public static void UpgradeIndustrialMaterialsToURP()
         {
             const string folder = "Assets/RPG_FPS_game_assets_industrial";
             if (!AssetDatabase.IsValidFolder(folder)) return;
