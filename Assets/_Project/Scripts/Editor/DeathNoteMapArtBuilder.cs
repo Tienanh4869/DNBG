@@ -172,10 +172,10 @@ namespace DeathNoteBR.Editor
             CreateBox(arenaRoot.transform, "Skyline_W", new Vector3(-68f, 7f, -10f), new Vector3(14f, 14f, 24f), pal.BuildingConcrete);
             CreateBox(arenaRoot.transform, "Skyline_S", new Vector3(0f, 8f, -68f), new Vector3(28f, 16f, 14f), pal.BuildingConcrete);
 
-            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v1/Hangar_v1_full.prefab", "IndustrialHangar_N", new Vector3(0f, 0f, 48f), Quaternion.Euler(0f, 180f, 0f), Vector3.one);
+            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v1/Hangar_v1_half.prefab", "IndustrialHangar_N", new Vector3(0f, 0f, 48f), Quaternion.Euler(0f, 180f, 0f), Vector3.one);
             PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v2/Hangar_v2_basic.prefab", "IndustrialHangar_E", new Vector3(46f, 0f, -10f), Quaternion.Euler(0f, -90f, 0f), Vector3.one);
             PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v2/Hangar_v2_basic.prefab", "IndustrialHangar_W", new Vector3(-46f, 0f, 18f), Quaternion.Euler(0f, 90f, 0f), Vector3.one);
-            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v1/Hangar_v1_full.prefab", "IndustrialHangar_S", new Vector3(0f, 0f, -48f), Quaternion.identity, Vector3.one);
+            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v1/Hangar_v1_half.prefab", "IndustrialHangar_S", new Vector3(0f, 0f, -48f), Quaternion.identity, Vector3.one);
 
             // Palm Trees
             BuildPalmTree(arenaRoot.transform, "Palm_NW", new Vector3(-38f, 0f, 16f), pal);
