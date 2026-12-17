@@ -442,7 +442,16 @@ namespace DeathNoteBR.Editor
             {
                 var sp = new GameObject($"Spawn_{i + 1}");
                 sp.transform.SetParent(spawnRoot.transform, false);
-                sp.transform.position = spawnCoords[i];
+                Vector3 candidate = spawnCoords[i];
+                if (Physics.Raycast(new Vector3(candidate.x, 45f, candidate.z), Vector3.down, out RaycastHit hit, 90f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    candidate.y = hit.point.y + 1.35f;
+                }
+                else
+                {
+                    candidate.y = 2.0f;
+                }
+                sp.transform.position = candidate;
                 spawnPoints[i] = sp.transform;
             }
 
