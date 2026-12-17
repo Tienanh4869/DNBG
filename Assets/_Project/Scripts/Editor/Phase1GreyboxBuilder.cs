@@ -422,34 +422,48 @@ namespace DeathNoteBR.Editor
             CreateCoverZone("CoverZone_North", new Vector3(-14f, 1f, 14f), coverMat);
             CreateCoverZone("CoverZone_South", new Vector3(14f, 1f, -14f), coverMat);
 
-            // Spawn Points (10 spread-out positions across 120m x 120m arena)
-            var spawnRoot = new GameObject("SpawnPoints");
-            Vector3[] spawnCoords =
+            // Compute actual world bounds of the loaded map so SpawnPoints always land inside it
+            Bounds mapBounds = new Bounds(Vector3.zero, new Vector3(40f, 10f, 40f));
+            Renderer[] allRenderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            if (allRenderers.Length > 0)
             {
-                new(0f, 1.2f, -38f),
-                new(-16f, 1.2f, -40f),
-                new(16f, 1.2f, -40f),
-                new(-38f, 1.2f, -22f),
-                new(38f, 1.2f, -22f),
-                new(0f, 1.2f, 38f),
-                new(-18f, 1.2f, 40f),
-                new(18f, 1.2f, 40f),
-                new(-42f, 1.2f, 4f),
-                new(42f, 1.2f, 6f),
+                mapBounds = allRenderers[0].bounds;
+                for (int i = 1; i < allRenderers.Length; i++) mapBounds.Encapsulate(allRenderers[i].bounds);
+            }
+
+            Vector3 mapCenter = mapBounds.center;
+            float rx = Mathf.Clamp(mapBounds.extents.x * 0.45f, 8f, 24f);
+            float rz = Mathf.Clamp(mapBounds.extents.z * 0.45f, 8f, 24f);
+            float rayStartY = mapBounds.max.y + 15f;
+
+            // Spawn Points (10 positions distributed around the actual map center)
+            var spawnRoot = new GameObject("SpawnPoints");
+            Vector3[] spawnOffsets =
+            {
+                new(0f, 0f, -rz),
+                new(-rx * 0.5f, 0f, -rz),
+                new(rx * 0.5f, 0f, -rz),
+                new(-rx, 0f, -rz * 0.5f),
+                new(rx, 0f, -rz * 0.5f),
+                new(0f, 0f, rz),
+                new(-rx * 0.5f, 0f, rz),
+                new(rx * 0.5f, 0f, rz),
+                new(-rx, 0f, 0f),
+                new(rx, 0f, 0f),
             };
-            Transform[] spawnPoints = new Transform[spawnCoords.Length];
-            for (int i = 0; i < spawnCoords.Length; i++)
+            Transform[] spawnPoints = new Transform[spawnOffsets.Length];
+            for (int i = 0; i < spawnOffsets.Length; i++)
             {
                 var sp = new GameObject($"Spawn_{i + 1}");
                 sp.transform.SetParent(spawnRoot.transform, false);
-                Vector3 candidate = spawnCoords[i];
-                if (Physics.Raycast(new Vector3(candidate.x, 45f, candidate.z), Vector3.down, out RaycastHit hit, 90f, ~0, QueryTriggerInteraction.Ignore))
+                Vector3 candidate = new Vector3(mapCenter.x + spawnOffsets[i].x, rayStartY, mapCenter.z + spawnOffsets[i].z);
+                if (Physics.Raycast(candidate, Vector3.down, out RaycastHit hit, mapBounds.size.y + 40f, ~0, QueryTriggerInteraction.Ignore))
                 {
-                    candidate.y = hit.point.y + 1.35f;
+                    candidate.y = hit.point.y + 1.4f;
                 }
                 else
                 {
-                    candidate.y = 2.0f;
+                    candidate.y = mapBounds.min.y + 2.0f;
                 }
                 sp.transform.position = candidate;
                 spawnPoints[i] = sp.transform;
