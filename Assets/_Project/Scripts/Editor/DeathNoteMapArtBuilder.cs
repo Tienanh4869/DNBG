@@ -333,6 +333,26 @@ namespace DeathNoteBR.Editor
             instance.transform.localPosition = localPos;
             instance.transform.localRotation = localRot;
             instance.transform.localScale = scale;
+
+            // Ensure hangars/buildings are hollow & walkable inside (non-convex MeshColliders, no blocking doors)
+            if (assetPath.Contains("Hangars"))
+            {
+                foreach (MeshCollider mc in instance.GetComponentsInChildren<MeshCollider>(true))
+                {
+                    mc.convex = false;
+                }
+                foreach (BoxCollider bc in instance.GetComponentsInChildren<BoxCollider>(true))
+                {
+                    Object.DestroyImmediate(bc);
+                }
+                foreach (Transform t in instance.GetComponentsInChildren<Transform>(true))
+                {
+                    if (t.name.ToLowerInvariant().Contains("door") || t.name.ToLowerInvariant().Contains("gate"))
+                    {
+                        t.gameObject.SetActive(false);
+                    }
+                }
+            }
             return instance;
         }
 
