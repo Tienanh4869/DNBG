@@ -334,6 +334,15 @@ namespace DeathNoteBR.Editor
             instance.transform.localRotation = localRot;
             instance.transform.localScale = scale;
 
+            // Snap prefab's lowest renderer bound flush to y = 0 so it never sinks into the floor
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                instance.transform.position += new Vector3(0f, localPos.y - b.min.y, 0f);
+            }
+
             // Ensure hangars/buildings are hollow & walkable inside (non-convex MeshColliders, no blocking doors)
             if (assetPath.Contains("Hangars"))
             {
