@@ -398,22 +398,23 @@ namespace DeathNoteBR.Editor
 
             // CoverZones (Foliage/Smoke near mid & alleys)
             CreateCoverZone("CoverZone_Center", new Vector3(0f, 1f, 0f), pal.CoverZone);
-            CreateCoverZone("CoverZone_North", new Vector3(-16f, 1f, 10f), pal.CoverZone);
+            CreateCoverZone("CoverZone_North", new Vector3(-26f, 1f, 20f), pal.CoverZone);
+            CreateCoverZone("CoverZone_South", new Vector3(24f, 1f, -20f), pal.CoverZone);
 
-            // Spawn Points (10 open courtyard & alley positions for 5v5, clear of walls/crates)
+            // Spawn Points (10 spread-out positions across 120m x 120m arena)
             var spawnRoot = new GameObject("SpawnPoints");
             Vector3[] spawnCoords =
             {
-                new(0f, 1.2f, -19f),
-                new(-8f, 1.2f, -19f),
-                new(8f, 1.2f, -19f),
-                new(-18f, 1.2f, -10f),
-                new(18f, 1.2f, -10f),
-                new(0f, 1.2f, 20f),
-                new(-9f, 1.2f, 20f),
-                new(9f, 1.2f, 20f),
-                new(-20f, 1.2f, 0f),
-                new(20f, 1.2f, 2f),
+                new(0f, 1.2f, -38f),
+                new(-16f, 1.2f, -40f),
+                new(16f, 1.2f, -40f),
+                new(-38f, 1.2f, -22f),
+                new(38f, 1.2f, -22f),
+                new(0f, 1.2f, 38f),
+                new(-18f, 1.2f, 40f),
+                new(18f, 1.2f, 40f),
+                new(-42f, 1.2f, 4f),
+                new(42f, 1.2f, 6f),
             };
             Transform[] spawnPoints = new Transform[spawnCoords.Length];
             for (int i = 0; i < spawnCoords.Length; i++)

@@ -105,6 +105,8 @@ namespace DeathNoteBR.Editor
 
         public static void BuildStylizedArena(ArenaPalette pal)
         {
+            UpgradeIndustrialMaterialsToURP();
+
             // Configure bright sunny sky + directional sun
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
@@ -125,52 +127,61 @@ namespace DeathNoteBR.Editor
                 sun.shadows = LightShadows.Soft;
             }
 
-            // Cobblestone Courtyard Floor (64m x 64m)
+            // Cobblestone Courtyard Floor (140m x 140m)
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "ArenaFloor";
-            floor.transform.localScale = new Vector3(6.4f, 1f, 6.4f);
+            floor.transform.localScale = new Vector3(14f, 1f, 14f);
             floor.GetComponent<Renderer>().sharedMaterial = pal.FloorCobble;
 
             var arenaRoot = new GameObject("DeathNoteArena");
 
-            // Perimeter walls
-            CreateBox(arenaRoot.transform, "Perimeter_N", new Vector3(0f, 3f, 26f), new Vector3(54f, 6f, 1.2f), pal.StuccoCream);
-            CreateBox(arenaRoot.transform, "Perimeter_S", new Vector3(0f, 3f, -26f), new Vector3(54f, 6f, 1.2f), pal.StuccoCream);
-            CreateBox(arenaRoot.transform, "Perimeter_E", new Vector3(26f, 3f, 0f), new Vector3(1.2f, 6f, 54f), pal.StuccoYellow);
-            CreateBox(arenaRoot.transform, "Perimeter_W", new Vector3(-26f, 3f, 0f), new Vector3(1.2f, 6f, 54f), pal.StuccoYellow);
+            // Perimeter walls (120m x 120m playable FPS arena)
+            CreateBox(arenaRoot.transform, "Perimeter_N", new Vector3(0f, 4f, 60f), new Vector3(122f, 8f, 1.5f), pal.StuccoCream);
+            CreateBox(arenaRoot.transform, "Perimeter_S", new Vector3(0f, 4f, -60f), new Vector3(122f, 8f, 1.5f), pal.StuccoCream);
+            CreateBox(arenaRoot.transform, "Perimeter_E", new Vector3(60f, 4f, 0f), new Vector3(1.5f, 8f, 122f), pal.StuccoYellow);
+            CreateBox(arenaRoot.transform, "Perimeter_W", new Vector3(-60f, 4f, 0f), new Vector3(1.5f, 8f, 122f), pal.StuccoYellow);
 
             // Left Market Stall ("KIRA" shop)
-            BuildKiraMarketStall(arenaRoot.transform, new Vector3(-13f, 0f, -2f), pal);
+            BuildKiraMarketStall(arenaRoot.transform, new Vector3(-28f, 0f, -6f), pal);
 
             // Right Courtyard Wall ("DEATH NOTE" wall + side alley)
-            BuildDeathNoteWall(arenaRoot.transform, new Vector3(13f, 0f, -1f), pal);
+            BuildDeathNoteWall(arenaRoot.transform, new Vector3(28f, 0f, -4f), pal);
 
             // Center Mid-Lane Archway + Overhead L Banner & Ryuk Billboard
-            BuildMidArchway(arenaRoot.transform, new Vector3(0f, 0f, 10f), pal);
+            BuildMidArchway(arenaRoot.transform, new Vector3(0f, 0f, 22f), pal);
 
-            // Tactical Crates & Barrels for Dust2-style cover
-            BuildCrateStack(arenaRoot.transform, "MidCrates_Left", new Vector3(-5.5f, 0f, 3.5f), pal.WoodCrate, pal.MetalBarrel);
-            BuildCrateStack(arenaRoot.transform, "MidCrates_Right", new Vector3(6.5f, 0f, 5.5f), pal.WoodCrate, pal.MetalBarrel);
-            BuildCrateStack(arenaRoot.transform, "SouthCrates", new Vector3(-2f, 0f, -12f), pal.WoodCrate, pal.MetalBarrel);
-            BuildCrateStack(arenaRoot.transform, "NorthCrates", new Vector3(4f, 0f, 17f), pal.WoodCrate, pal.MetalBarrel);
+            // Tactical Crates & Barrels for Dust2-style cover across 120m arena
+            BuildCrateStack(arenaRoot.transform, "MidCrates_Left", new Vector3(-11f, 0f, 6f), pal.WoodCrate, pal.MetalBarrel);
+            BuildCrateStack(arenaRoot.transform, "MidCrates_Right", new Vector3(12f, 0f, 10f), pal.WoodCrate, pal.MetalBarrel);
+            BuildCrateStack(arenaRoot.transform, "SouthCrates_W", new Vector3(-14f, 0f, -26f), pal.WoodCrate, pal.MetalBarrel);
+            BuildCrateStack(arenaRoot.transform, "SouthCrates_E", new Vector3(16f, 0f, -24f), pal.WoodCrate, pal.MetalBarrel);
+            BuildCrateStack(arenaRoot.transform, "NorthCrates_W", new Vector3(-16f, 0f, 38f), pal.WoodCrate, pal.MetalBarrel);
+            BuildCrateStack(arenaRoot.transform, "NorthCrates_E", new Vector3(16f, 0f, 38f), pal.WoodCrate, pal.MetalBarrel);
 
-            // Interior LoS blockers
-            CreateBox(arenaRoot.transform, "AlleyBlock_SW", new Vector3(-12f, 2f, -14f), new Vector3(6f, 4f, 2f), pal.StuccoYellow);
-            CreateBox(arenaRoot.transform, "AlleyBlock_SE", new Vector3(12f, 2f, -14f), new Vector3(6f, 4f, 2f), pal.StuccoCream);
-            CreateBox(arenaRoot.transform, "AlleyBlock_NW", new Vector3(-14f, 2f, 16f), new Vector3(5f, 4f, 3f), pal.StuccoCream);
+            // Interior LoS blockers (lanes & bombsite-style corridors)
+            CreateBox(arenaRoot.transform, "AlleyBlock_SW", new Vector3(-26f, 2.5f, -32f), new Vector3(12f, 5f, 3f), pal.StuccoYellow);
+            CreateBox(arenaRoot.transform, "AlleyBlock_SE", new Vector3(26f, 2.5f, -32f), new Vector3(12f, 5f, 3f), pal.StuccoCream);
+            CreateBox(arenaRoot.transform, "AlleyBlock_NW", new Vector3(-28f, 2.5f, 32f), new Vector3(10f, 5f, 4f), pal.StuccoCream);
+            CreateBox(arenaRoot.transform, "AlleyBlock_NE", new Vector3(28f, 2.5f, 32f), new Vector3(10f, 5f, 4f), pal.StuccoYellow);
+            CreateBox(arenaRoot.transform, "MidDivider_S", new Vector3(0f, 2f, -18f), new Vector3(10f, 4f, 2.5f), pal.StuccoCream);
 
-            // Background Skyline Buildings (outside perimeter for CS:GO city feel)
-            CreateBox(arenaRoot.transform, "Skyline_NE", new Vector3(22f, 7f, 24f), new Vector3(12f, 14f, 10f), pal.BuildingConcrete);
-            CreateBox(arenaRoot.transform, "Skyline_NW", new Vector3(-20f, 6f, 28f), new Vector3(14f, 12f, 10f), pal.BuildingConcrete);
-            CreateBox(arenaRoot.transform, "Skyline_E", new Vector3(31f, 6.5f, 4f), new Vector3(10f, 13f, 16f), pal.BuildingConcrete);
-            CreateBox(arenaRoot.transform, "Skyline_W", new Vector3(-31f, 5.5f, -6f), new Vector3(10f, 11f, 16f), pal.BuildingConcrete);
-            CreateBox(arenaRoot.transform, "Skyline_S", new Vector3(0f, 6f, -32f), new Vector3(18f, 12f, 10f), pal.BuildingConcrete);
+            // Background Skyline Buildings + Industrial Hangars
+            CreateBox(arenaRoot.transform, "Skyline_NE", new Vector3(48f, 9f, 54f), new Vector3(18f, 18f, 14f), pal.BuildingConcrete);
+            CreateBox(arenaRoot.transform, "Skyline_NW", new Vector3(-48f, 8f, 56f), new Vector3(18f, 16f, 14f), pal.BuildingConcrete);
+            CreateBox(arenaRoot.transform, "Skyline_E", new Vector3(68f, 8f, 8f), new Vector3(14f, 16f, 24f), pal.BuildingConcrete);
+            CreateBox(arenaRoot.transform, "Skyline_W", new Vector3(-68f, 7f, -10f), new Vector3(14f, 14f, 24f), pal.BuildingConcrete);
+            CreateBox(arenaRoot.transform, "Skyline_S", new Vector3(0f, 8f, -68f), new Vector3(28f, 16f, 14f), pal.BuildingConcrete);
+
+            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v1/Hangar_v1_full.prefab", "IndustrialHangar_N", new Vector3(0f, 0f, 48f), Quaternion.Euler(0f, 180f, 0f), Vector3.one);
+            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v2/Hangar_v2_basic.prefab", "IndustrialHangar_E", new Vector3(46f, 0f, -10f), Quaternion.Euler(0f, -90f, 0f), Vector3.one);
+            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v2/Hangar_v2_basic.prefab", "IndustrialHangar_W", new Vector3(-46f, 0f, 18f), Quaternion.Euler(0f, 90f, 0f), Vector3.one);
+            PlaceIndustrialPrefab(arenaRoot.transform, "Assets/RPG_FPS_game_assets_industrial/Buildings/Industrial/Hangars/Hangar_v1/Hangar_v1_full.prefab", "IndustrialHangar_S", new Vector3(0f, 0f, -48f), Quaternion.identity, Vector3.one);
 
             // Palm Trees
-            BuildPalmTree(arenaRoot.transform, "Palm_NW", new Vector3(-18f, 0f, 8f), pal);
-            BuildPalmTree(arenaRoot.transform, "Palm_NE", new Vector3(18f, 0f, 16f), pal);
-            BuildPalmTree(arenaRoot.transform, "Palm_SE", new Vector3(20f, 0f, -16f), pal);
-            BuildPalmTree(arenaRoot.transform, "Palm_SW", new Vector3(-20f, 0f, -18f), pal);
+            BuildPalmTree(arenaRoot.transform, "Palm_NW", new Vector3(-38f, 0f, 16f), pal);
+            BuildPalmTree(arenaRoot.transform, "Palm_NE", new Vector3(38f, 0f, 26f), pal);
+            BuildPalmTree(arenaRoot.transform, "Palm_SE", new Vector3(40f, 0f, -38f), pal);
+            BuildPalmTree(arenaRoot.transform, "Palm_SW", new Vector3(-40f, 0f, -38f), pal);
 
             CreatePostProcessVolume(arenaRoot.transform);
         }
@@ -290,20 +301,66 @@ namespace DeathNoteBR.Editor
             stack.transform.SetParent(parent, false);
             stack.transform.position = pos;
 
-            CreateBox(stack.transform, "Crate_Base", new Vector3(0f, 0.7f, 0f), new Vector3(1.4f, 1.4f, 1.4f), crateMat);
-            var topCrate = CreateBox(stack.transform, "Crate_Top", new Vector3(0.1f, 1.9f, -0.05f), new Vector3(1.0f, 1.0f, 1.0f), crateMat);
-            topCrate.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
-            BuildBarrel(stack.transform, "Barrel", new Vector3(1.3f, 0f, 0.4f), barrelMat);
+            GameObject box = PlaceIndustrialPrefab(stack.transform, "Assets/RPG_FPS_game_assets_industrial/Boxes/Wooden_box_v1/Wooden_box_v1_LD1.prefab", "Crate_Base", Vector3.zero, Quaternion.identity, Vector3.one);
+            if (box == null)
+            {
+                CreateBox(stack.transform, "Crate_Base", new Vector3(0f, 0.7f, 0f), new Vector3(1.4f, 1.4f, 1.4f), crateMat);
+                var topCrate = CreateBox(stack.transform, "Crate_Top", new Vector3(0.1f, 1.9f, -0.05f), new Vector3(1.0f, 1.0f, 1.0f), crateMat);
+                topCrate.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
+            }
+            BuildBarrel(stack.transform, "Barrel", new Vector3(1.5f, 0f, 0.4f), barrelMat);
         }
 
         private static void BuildBarrel(Transform parent, string name, Vector3 localPos, Material barrelMat)
         {
+            GameObject b = PlaceIndustrialPrefab(parent, "Assets/RPG_FPS_game_assets_industrial/Barrels/Barrel_v1/Barrel_v1_LD1.prefab", name, localPos, Quaternion.identity, Vector3.one);
+            if (b != null) return;
+
             var barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             barrel.name = name;
             barrel.transform.SetParent(parent, false);
             barrel.transform.localPosition = localPos + new Vector3(0f, 0.65f, 0f);
             barrel.transform.localScale = new Vector3(0.85f, 0.65f, 0.85f);
             barrel.GetComponent<Renderer>().sharedMaterial = barrelMat;
+        }
+
+        private static GameObject PlaceIndustrialPrefab(Transform parent, string assetPath, string name, Vector3 localPos, Quaternion localRot, Vector3 scale)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (prefab == null) return null;
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.name = name;
+            instance.transform.localPosition = localPos;
+            instance.transform.localRotation = localRot;
+            instance.transform.localScale = scale;
+            return instance;
+        }
+
+        private static void UpgradeIndustrialMaterialsToURP()
+        {
+            const string folder = "Assets/RPG_FPS_game_assets_industrial";
+            if (!AssetDatabase.IsValidFolder(folder)) return;
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null) return;
+
+            string[] guids = AssetDatabase.FindAssets("t:Material", new[] { folder });
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null || mat.shader == urpLit) continue;
+
+                Texture mainTex = mat.HasProperty("_MainTex") ? mat.GetTexture("_MainTex") : null;
+                Color col = mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white;
+                Texture bump = mat.HasProperty("_BumpMap") ? mat.GetTexture("_BumpMap") : null;
+
+                mat.shader = urpLit;
+                mat.SetColor("_BaseColor", col);
+                if (mainTex != null) mat.SetTexture("_BaseMap", mainTex);
+                if (bump != null) mat.SetTexture("_BumpMap", bump);
+                EditorUtility.SetDirty(mat);
+            }
         }
 
         private static void BuildPalmTree(Transform parent, string name, Vector3 pos, ArenaPalette pal)
